@@ -37,6 +37,12 @@ Temporizador Pomodoro gamificado con minijuegos y cupones canjeables. Hecho en H
 | Masaje de 5 minutos | 8 🎟️ | 4 pomodoros en total |
 | Masaje de 10 minutos | 14 🎟️ | 250 puntos en el arcade |
 | Masaje de 15 minutos | 20 🎟️ | 400 puntos en el arcade |
+| Queque de sparkles | 8 🎟️ | 5 pomodoros en total |
+| Postre preparado por mí | 17 🎟️ | Racha de 4 pomodoros en un mismo día |
+| Cata a ciegas de gomitas y snacks | 20 🎟️ | 300 puntos en el arcade |
+| Outfit de cita | 35 🎟️ | 15 pomodoros en total |
+| Cita de vagueo | 35 🎟️ | Racha de 5 pomodoros en un mismo día |
+| Tarde de Star Wars con helados | 45 🎟️ | Completar la sopa «Personajes icónicos» de Star Wars |
 | El Favor Absoluto | 40 🎟️ | 12 pomodoros, 700 pts en arcade y las sopas «Tu novia» y «Clásicos del cine» |
 
 Para cambiar premios, precios o misiones edita el array `COUPON_CATALOG` en `js/store.js`.

@@ -97,6 +97,54 @@ export const COUPON_CATALOG = [
     goal: { type: 'arcadeScore', value: 400 },
   },
   {
+    id: 'queque-sparkles',
+    title: 'Vale por una porción de queque de sparkles',
+    note: 'Con todos los sparkles que quepan encima.',
+    emoji: '🍰',
+    price: 8,
+    goal: { type: 'totalPomodoros', value: 5 },
+  },
+  {
+    id: 'postre-casero',
+    title: 'Vale por un postre preparado por mí',
+    note: 'Prometo que no será pie de limón.',
+    emoji: '🧁',
+    price: 17,
+    goal: { type: 'dailyStreak', value: 4 },
+  },
+  {
+    id: 'cata-gomitas',
+    title: 'Cata a ciegas de gomitas y snacks',
+    note: 'Llevo 4 o 5 bolsas diferentes de gomitas, Skittles y Brazy Puffs y hacemos un ranking oficial juntos.',
+    emoji: '🏅',
+    price: 20,
+    goal: { type: 'arcadeScore', value: 300 },
+  },
+  {
+    id: 'outfit-cita',
+    title: 'Vale por «Outfit de cita»',
+    note: 'Tú eliges qué ropa me pongo para nuestra próxima salida especial.',
+    emoji: '👗',
+    price: 35,
+    goal: { type: 'totalPomodoros', value: 15 },
+  },
+  {
+    id: 'cita-vagueo',
+    title: 'Cita de vagueo',
+    note: 'Vagueamos, hablamos y vemos lo que tú quieras.',
+    emoji: '🛋️',
+    price: 35,
+    goal: { type: 'dailyStreak', value: 5 },
+  },
+  {
+    id: 'tarde-star-wars',
+    title: 'Tarde de películas de Star Wars',
+    note: 'Con helados incluidos. Que la Fuerza nos acompañe.',
+    emoji: '🍦',
+    price: 45,
+    goal: { type: 'mapDone', value: 'sw-personajes' },
+  },
+  {
     id: 'favor-absoluto',
     title: 'El Favor Absoluto (Úsalo cuando quieras)',
     note: 'Lo que pidas. Sin preguntas. Úsalo con sabiduría y ten cuidado de desperdiciarlo.',
@@ -111,7 +159,7 @@ export const COUPON_CATALOG = [
    Cada tipo sabe describirse y evaluarse contra las estadísticas.
    Las misiones usan récords históricos: una vez cumplida, queda cumplida.
    --------------------------------------------------------------------- */
-const MAP_NAMES = { 'tu-novia': '«Tu novia»', 'clasicos-cine': '«Clásicos del cine»' };
+const MAP_NAMES = { 'tu-novia': '«Tu novia»', 'clasicos-cine': '«Clásicos del cine»', 'sw-personajes': '«Personajes icónicos» de Star Wars' };
 
 export const GOAL_TYPES = {
   totalPomodoros: {
