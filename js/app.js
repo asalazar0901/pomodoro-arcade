@@ -128,8 +128,9 @@ const timer = new PomodoroTimer({
 
   onPhaseEnd(finished) {
     if (finished === 'work') {
-      const studied = store.focusedTopic();
-      store.recordPomodoro();
+      const isChess = chessMode?.mode === 'ajedrez';
+      const studied = isChess ? null : store.focusedTopic(); // en ajedrez no cuenta para el temario de la U
+      store.recordPomodoro({ countTopic: !isChess });
       logros?.onPomodoro();
       chessMode?.onPomodoro();
       registrar('Pomodoro', `Terminó un bloque de ${getMinutes().work} min en modo ${chessMode?.mode === 'ajedrez' ? 'Ajedrez' : 'Universidad'}${studied ? ` (${studied.subject.name}: ${studied.topic.name})` : ''}`, { tickets: store.state.tickets });

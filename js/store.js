@@ -350,14 +350,15 @@ class Store {
   }
 
   /* ---------- registro de logros ---------- */
-  recordPomodoro() {
+  /** countTopic=false en modo ajedrez: el bloque no se suma a ningún tema de la U. */
+  recordPomodoro({ countTopic = true } = {}) {
     this.#rollDay();
     const s = this.state.stats;
     s.totalPomodoros += 1;
     s.today += 1;
     s.bestDaily = Math.max(s.bestDaily, s.today);
     this.state.tickets += 1; // 1 ticket por bloque de 25 min
-    const topic = this.focusedTopic()?.topic;
+    const topic = countTopic ? this.focusedTopic()?.topic : null;
     if (topic) topic.pomodoros = (topic.pomodoros || 0) + 1; // el bloque cuenta para el tema elegido
     this.#save();
   }
