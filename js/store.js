@@ -57,14 +57,6 @@ export const COUPON_CATALOG = [
     goal: { type: 'totalPomodoros', value: 3 },
   },
   {
-    id: 'red-bull',
-    title: 'Vale por una Red Bull',
-    note: 'Green Edition si la encuentro. Para tu próxima noche de estudio.',
-    emoji: '🥫',
-    price: 7,
-    goal: { type: 'dailyStreak', value: 2 },
-  },
-  {
     id: 'before-sunset',
     title: 'Vale por ver 30 mins de Before Sunset juntos',
     note: 'Con mantita y sin mirar el celular.',

@@ -32,7 +32,6 @@ Temporizador Pomodoro gamificado con minijuegos y cupones canjeables. Hecho en H
 | Brownie | 8 🎟️ | 2 pomodoros en total |
 | Skittles | 6 🎟️ | Completar la sopa de letras «Tu novia» |
 | Gomitas | 6 🎟️ | 3 pomodoros en total |
-| Red Bull | 7 🎟️ | Racha de 2 pomodoros en un mismo día |
 | 30 min de Before Sunset | 10 🎟️ | Completar la sopa de letras «Clásicos del cine» |
 | Hoy yo lavo los platos | 15 🎟️ | Racha de 3 pomodoros en un mismo día |
 | Masaje de 5 minutos | 8 🎟️ | 4 pomodoros en total |
