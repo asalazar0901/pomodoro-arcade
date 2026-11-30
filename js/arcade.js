@@ -23,6 +23,7 @@ export const SPRITES = {
   vader:      { src: 'assets/vader_v2.png',      frames: 2, size: 44 },
   salov:      { src: 'assets/salov_v2.png',      frames: 2, size: 44 },
   zombie:     { src: 'assets/zombi_v5.2.png',    frames: 4, size: 44 },
+  madrid:     { src: null,                       frames: 1, size: 44 }, // escudo merengue (pixel art por código)
   // Coleccionables
   skittles:   { src: 'assets/skittles_v2.png',    frames: 1, size: 24 },
   gomitas:    { src: 'assets/gomitas_v2.png',     frames: 1, size: 24 },
@@ -61,6 +62,7 @@ const CFG = {
   enemySchedule: [
     { type: 'vader', at: 0 },
     { type: 'homelander', at: 6 },
+    { type: 'madrid', at: 10 },  // escudo merengue: contragolpes y se roba los snacks
     { type: 'salov', at: 14 },
     { type: 'zombie', at: 28 }, // extra: quítalo de la lista si no lo quieres
   ],
@@ -72,7 +74,7 @@ const SNACKS = {
   puffs:    { points: 30, weight: 2 },
 };
 
-const ENEMY_LABELS = { homelander: 'HOMELANDER', vader: 'VADER', salov: 'SALOV', zombie: 'ZOMBI' };
+const ENEMY_LABELS = { homelander: 'HOMELANDER', vader: 'VADER', salov: 'SALOV', zombie: 'ZOMBI', madrid: 'REAL MADRID' };
 
 // Tipos de casilla
 const FLOOR = 0, WALL = 1, ZAPALLO = 2, FOAM = 3;
@@ -97,6 +99,10 @@ const PLACEHOLDERS = {
   zombie: {
     palette: { g: '#8fbf6a', k: '#1b1b26', b: '#1d6fa5', n: '#22304f' },
     rows: ['..gggg..', '.gggggg.', '.gkggkg.', '..gggg..', '.bbbbbb.', 'ggbbbbgg', '.bbbbbb.', '..nnnn..', '..n..n..', '..g..g..'],
+  },
+  madrid: {
+    palette: { y: '#f2c14e', k: '#1b1b26', w: '#ffffff', r: '#d1495b', p: '#6a4c93' },
+    rows: ['.y.yy.y.', '.yyyyyy.', 'kkkkkkkk', 'kwwwwwwk', 'kwrwwrwk', 'kwwwwppk', 'kwwppwwk', '.kppwwk.', '..kwwk..', '...kk...'],
   },
   player: {
     palette: { y: '#f2b632', s: '#c68642', k: '#1b1b26', n: '#6f4e37', w: '#bcd4f6', b: '#2f6fed', t: '#c8a27c' },
@@ -346,6 +352,7 @@ export class ArcadeGame {
     if (type === 'homelander') Object.assign(e, { state: 'aim', timer: 0.8, dx: 0, dy: 0 });
     if (type === 'salov') Object.assign(e, { timer: 0.9, hop: null });
     if (type === 'zombie') Object.assign(e, { timer: 0, dx: 0, dy: 0 });
+    if (type === 'madrid') Object.assign(e, { timer: 3, burst: 0 });
     this.enemies.push(e);
     this.#float(`¡${ENEMY_LABELS[type]}!`, e.x, e.y - 20, '#ff8fa3');
   }
@@ -374,6 +381,7 @@ export class ArcadeGame {
     let ix = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
     let iy = (this.input.down ? 1 : 0) - (this.input.up ? 1 : 0);
     p.moving = ix !== 0 || iy !== 0;
+    p.ix = ix; p.iy = iy; // dirección actual (el escudo merengue la usa para anticiparse)
     if (p.moving) {
       const len = Math.hypot(ix, iy);
       ix /= len; iy /= len;
@@ -429,6 +437,7 @@ export class ArcadeGame {
       if (e.type === 'vader') this.#updateVader(e, dt, difficulty);
       else if (e.type === 'homelander') this.#updateHomelander(e, dt, difficulty);
       else if (e.type === 'salov') this.#updateSalov(e, dt, difficulty);
+      else if (e.type === 'madrid') this.#updateMadrid(e, dt, difficulty);
       else this.#updateZombie(e, dt, difficulty);
 
       // Colisión enemigo-jugador (Salov no hace daño mientras va en el aire)
@@ -506,6 +515,31 @@ export class ArcadeGame {
     const [nr, nc] = Math.random() < 0.8 ? moves[0] : moves[rand(moves.length)];
     e.hop = { t: 0, x0: e.x, y0: e.y, x1: tileCenter(nc), y1: tileCenter(nr) };
     e.facing = tileCenter(nc) >= e.x ? 1 : -1;
+  }
+
+  /* Escudo del Real Madrid: lee la jugada y corta hacia donde vas,
+     cada pocos segundos lanza un contragolpe a toda velocidad, y se
+     "ficha" (roba) los snacks que encuentra en su camino. */
+  #updateMadrid(e, dt, k) {
+    const p = this.player;
+    e.tx = p.x + (p.ix || 0) * 70; // apunta 70 px por delante de ti
+    e.ty = p.y + (p.iy || 0) * 70;
+    e.timer -= dt;
+    if (e.burst > 0) e.burst -= dt;
+    else if (e.timer <= 0) { e.burst = 0.7; e.timer = 3.2 / k; this.#float('¡CONTRAGOLPE!', e.x, e.y - 30, '#ffffff'); }
+    const d = Math.hypot(e.tx - e.x, e.ty - e.y) || 1;
+    const speed = (e.burst > 0 ? 175 : 64) * k;
+    this.#moveWithCollisions(e, ((e.tx - e.x) / d) * speed * dt, ((e.ty - e.y) / d) * speed * dt);
+    e.facing = e.tx >= e.x ? 1 : -1;
+    // Se ficha los snacks que toca
+    for (let i = this.snacks.length - 1; i >= 0; i--) {
+      const s = this.snacks[i];
+      if (Math.hypot(s.x - e.x, s.y - e.y) < 16) {
+        this.snacks.splice(i, 1);
+        this.#float('¡FICHADO!', s.x, s.y - 14, '#e0d4ff');
+        this.#spawnSnack();
+      }
+    }
   }
 
   /* Zombi (extra): deambula despacio y a ratos te sigue. */
@@ -730,6 +764,11 @@ export class ArcadeGame {
     if (e.type === 'homelander' && e.state === 'aim' && e.timer < 0.45) {
       // Aviso: ojos láser cargando antes de embestir
       ctx.fillStyle = 'rgba(255,60,60,.35)';
+      ctx.beginPath(); ctx.arc(e.x, e.y - 8, 24, 0, Math.PI * 2); ctx.fill();
+    }
+    if (e.type === 'madrid' && (e.burst > 0 || e.timer < 0.5)) {
+      // Aviso: brillo blanco antes y durante el contragolpe
+      ctx.fillStyle = 'rgba(255,255,255,.4)';
       ctx.beginPath(); ctx.arc(e.x, e.y - 8, 24, 0, Math.PI * 2); ctx.fill();
     }
     this.#drawSprite(e.type, e.x, footY - lift, e.facing, Math.floor(e.anim));
