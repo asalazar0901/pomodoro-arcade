@@ -819,3 +819,333 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
 }
 
 .registro-aviso { margin: 8px 0 0; padding: 6px 10px; border: 2px dashed var(--blue); background: var(--blue-pale); color: var(--navy); font-size: 18px; text-align: center; }
+
+/* ======================= CALENDARIO DE ADVIENTO =======================
+   Mapa de niveles con regalitos: cielo de galaxia (Star Wars), nieve
+   pixelada, camino café que baja en curvas y 24 regalos azul/rosa/café.
+   Al deslizar, el camino se dibuja y los regalos y adornos aparecen.
+   js/adviento.js arma el mapa. */
+:root {
+  --pink: #ff7eb6;
+  --pink-pale: #ffd6e8;
+  --pink-dark: #c2457f;
+  --saber: #6fd3ff;
+}
+
+.tab-adviento { position: relative; }
+/* Con la pestaña de adviento visible hay 6 pestañas: 3 por fila (6 en escritorio) */
+.tabs:has(.tab-adviento:not([hidden])) { grid-template-columns: repeat(3, 1fr); }
+@media (min-width: 640px) { .tabs:has(.tab-adviento:not([hidden])) { grid-template-columns: repeat(6, 1fr); } }
+.tab-adviento:not(.is-active) { background: linear-gradient(180deg, var(--navy-2), #4a2a55); color: var(--pink-pale); }
+.adv-dot {
+  position: absolute; top: -6px; right: -6px; width: 14px; height: 14px;
+  background: var(--pink); border: 3px solid var(--ink);
+  animation: adv-blink 1s steps(2) infinite;
+}
+
+.adv-world {
+  position: relative; overflow: hidden; margin-bottom: 12px;
+  border: var(--px) solid var(--ink); box-shadow: var(--px) var(--px) 0 0 rgba(0, 0, 0, .45);
+  background:
+    radial-gradient(circle at 20% 12%, rgba(255, 126, 182, .22), transparent 40%),
+    radial-gradient(circle at 85% 40%, rgba(127, 178, 255, .18), transparent 45%),
+    radial-gradient(circle at 15% 75%, rgba(255, 126, 182, .14), transparent 40%),
+    linear-gradient(180deg, #070b1f 0%, #14213d 22%, #2a2350 55%, #1f3a6b 85%, #2f5a96 100%);
+  padding: 16px 12px 0;
+}
+
+/* --- cielo: estrellitas fijas que titilan, estrella fugaz y Estrella de la Muerte --- */
+.adv-sky {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+    radial-gradient(2px 2px at 90px 120px, #ffd6e8, transparent),
+    radial-gradient(2px 2px at 160px 60px, #fff, transparent),
+    radial-gradient(1px 1px at 230px 170px, #dbe9ff, transparent),
+    radial-gradient(2px 2px at 300px 20px, #fff, transparent),
+    radial-gradient(1px 1px at 50px 220px, #ffd6e8, transparent);
+  background-size: 340px 260px;
+}
+.adv-deathstar {
+  position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 36%, #6b7488 0 5px, #9aa3b5 5px 7px, transparent 7px),
+    linear-gradient(180deg, transparent 47%, #5d6577 47% 53%, transparent 53%),
+    radial-gradient(circle at 40% 35%, #c9cfdb, #8790a3 70%);
+  border: 3px solid var(--ink);
+  animation: adv-float 6s steps(6) infinite;
+}
+.adv-twinkle {
+  position: absolute; left: var(--x); top: var(--y); width: 4px; height: 4px; background: #fff;
+  box-shadow: 4px 0 0 #fff8, -4px 0 0 #fff8, 0 4px 0 #fff8, 0 -4px 0 #fff8;
+  animation: adv-blink 1.6s steps(2) infinite; animation-delay: var(--d, 0s);
+}
+.adv-shooting {
+  position: absolute; top: 70px; left: -60px; width: 50px; height: 3px;
+  background: linear-gradient(90deg, transparent, var(--pink-pale), #fff);
+  transform: rotate(-12deg);
+  animation: adv-shoot 7s linear infinite;
+}
+
+/* --- nieve pixelada: dos capas a distinta velocidad --- */
+.adv-snow, .adv-snow::after {
+  position: absolute; left: 0; right: 0; top: 0; height: 100%; pointer-events: none; z-index: 3;
+  background-image: radial-gradient(#fff 0 1.5px, transparent 2px), radial-gradient(#ffd6e8 0 1.5px, transparent 2px);
+  background-size: 90px 110px, 130px 150px;
+  background-position: 0 0, 40px 60px;
+  animation: adv-snow 10s linear infinite;
+  opacity: .8;
+}
+.adv-snow::after {
+  content: ""; background-size: 60px 80px, 170px 190px; background-position: 20px 10px, 80px 30px;
+  animation-duration: 16s; opacity: .5;
+}
+@keyframes adv-snow { from { background-position-y: 0, 60px; } to { background-position-y: 110px, 210px; } }
+.adv-snow::after { animation-name: adv-snow-2; }
+@keyframes adv-snow-2 { from { background-position-y: 10px, 30px; } to { background-position-y: 90px, 220px; } }
+
+/* --- marcador --- */
+.adv-hud { position: relative; z-index: 4; text-align: center; margin: 0 40px 6px; }
+.adv-crawl { font-size: 18px; color: var(--saber); margin: 0 0 6px; font-style: italic; }
+.adv-count {
+  font-family: var(--font-pixel); font-size: 11px; line-height: 1.6; color: var(--warn); margin: 0 0 12px;
+  text-shadow: 2px 2px 0 var(--ink), 0 0 10px rgba(233, 185, 73, .5);
+}
+.adv-saber { display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; max-width: 320px; }
+.adv-hilt {
+  flex: none; width: 46px; height: 14px; border: 3px solid var(--ink);
+  background: repeating-linear-gradient(90deg, #9aa3b5 0 6px, #4b5263 6px 9px);
+}
+.adv-blade { flex: 1; height: 10px; background: rgba(255, 255, 255, .08); border-radius: 0 6px 6px 0; overflow: hidden; }
+.adv-blade-fill {
+  display: block; height: 100%; width: 0; background: #e9fbff; border-radius: 0 6px 6px 0;
+  box-shadow: 0 0 6px 2px var(--saber), 0 0 14px 4px rgba(111, 211, 255, .6);
+  transition: width .6s steps(10);
+}
+.adv-progress { font-size: 19px; color: var(--pink-pale); margin: 0 0 4px; }
+.adv-scroll-hint { font-family: var(--font-pixel); font-size: 7px; color: var(--blue-light); margin: 6px 0 0; animation: adv-blink 1.4s steps(2) infinite; }
+
+/* --- mapa (camino vertical en curvas) --- */
+.adv-map {
+  --row: 108px;
+  position: relative; z-index: 2;
+  height: calc(var(--days) * var(--row) + 60px);
+  margin: 0 -4px;
+}
+.adv-road { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--days) * var(--row)); overflow: visible; }
+.adv-road path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.adv-road-ghost { stroke: rgba(255, 214, 232, .35); stroke-width: 5; stroke-dasharray: 1 14; }
+.adv-road-edge { stroke: var(--ink); stroke-width: 28; }
+.adv-road-fill { stroke: var(--coffee); stroke-width: 20; }
+.adv-road-dash { stroke: var(--pink-pale); stroke-width: 4; stroke-dasharray: 8 12; stroke-linecap: butt; }
+.adv-road-reveal { fill: none; stroke: #fff; stroke-width: 60; stroke-dasharray: 1 1; stroke-dashoffset: 1; transition: stroke-dashoffset .25s linear; }
+
+/* --- cada parada (regalito) --- */
+.adv-stop {
+  --s: 64px;
+  position: absolute; left: var(--x); top: calc(var(--y) * var(--row) / 100);
+  width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  padding: 0; border: 0; background: none;
+  /* entrada al deslizar */
+  opacity: 0; transform: translateY(40px) scale(.3);
+  transition: transform .5s steps(5), opacity .2s steps(2);
+}
+.adv-stop.is-in { opacity: 1; transform: none; }
+.adv-stop:active .adv-gift { transform: translate(2px, 2px); }
+
+.adv-gift { position: absolute; inset: 0; display: block; }
+.adv-box {
+  position: absolute; left: 4px; right: 4px; bottom: 0; top: 30%;
+  display: grid; place-items: center;
+  border: var(--px) solid var(--ink); box-shadow: var(--px) var(--px) 0 0 rgba(0, 0, 0, .5);
+  background:
+    linear-gradient(90deg, transparent 42%, var(--ribbon) 42% 58%, transparent 58%),
+    var(--paper-pattern), var(--paper);
+}
+.adv-lid {
+  position: absolute; left: 0; right: 0; top: 14%; height: 22%; z-index: 2;
+  border: var(--px) solid var(--ink);
+  background: linear-gradient(90deg, transparent 42%, var(--ribbon) 42% 58%, transparent 58%), var(--paper);
+  transition: transform .5s steps(5);
+}
+/* moño */
+.adv-lid::before, .adv-lid::after {
+  content: ""; position: absolute; bottom: 100%; width: 14px; height: 12px;
+  background: var(--ribbon); border: 3px solid var(--ink);
+}
+.adv-lid::before { left: calc(50% - 16px); transform: skewY(20deg); }
+.adv-lid::after  { left: calc(50% + 2px);  transform: skewY(-20deg); }
+.paper-blue  { --paper: var(--blue);  --ribbon: var(--pink);  --paper-pattern: radial-gradient(circle at 25% 30%, var(--blue-light) 0 3px, transparent 3.5px) 0 0 / 14px 14px; }
+.paper-pink  { --paper: var(--pink);  --ribbon: var(--blue-pale); --paper-pattern: radial-gradient(circle at 50% 50%, #fff6 0 2px, transparent 2.5px) 0 0 / 10px 10px; }
+.paper-brown { --paper: var(--coffee); --ribbon: var(--warn); --paper-pattern: repeating-linear-gradient(45deg, transparent 0 6px, rgba(255, 255, 255, .14) 6px 9px); }
+
+.adv-num {
+  position: absolute; left: -14px; bottom: -6px; z-index: 3; min-width: 26px; padding: 4px 4px 3px;
+  font-family: var(--font-pixel); font-size: 10px; line-height: 1; text-align: center;
+  background: var(--cream); color: var(--navy); border: 3px solid var(--ink);
+}
+.adv-lock {
+  position: absolute; right: -10px; bottom: -8px; z-index: 3; font-size: 18px; line-height: 1;
+  filter: drop-shadow(2px 2px 0 var(--ink));
+}
+
+/* bloqueado: envuelto pero apagado */
+.adv-stop.is-locked .adv-gift, .adv-stop.is-expired .adv-gift { filter: grayscale(.55) brightness(.8); }
+.adv-stop.is-expired { opacity: .45; }
+
+/* hoy: brilla en rosado, salta y suelta corazoncitos */
+.adv-stop.is-today .adv-gift { animation: adv-hop .9s steps(2) infinite; }
+.adv-stop.is-today::before {
+  content: ""; position: absolute; inset: -16px; border-radius: 50%; z-index: -1;
+  background: radial-gradient(circle, rgba(255, 126, 182, .65), transparent 68%);
+  animation: adv-glow 1.4s steps(3) infinite;
+}
+.adv-stop.is-today .adv-num { background: var(--pink); color: var(--ink); }
+.adv-hearts i {
+  position: absolute; bottom: 60%; left: 50%; font-style: normal; font-size: 16px; color: var(--pink);
+  text-shadow: 1px 1px 0 var(--ink); opacity: 0;
+  animation: adv-heart 2.4s steps(8) infinite;
+}
+.adv-hearts i:nth-child(2) { left: 15%; animation-delay: .8s; color: #fff; }
+.adv-hearts i:nth-child(3) { left: 80%; animation-delay: 1.6s; color: var(--blue-light); }
+
+/* atrasado: se menea para llamar la atención */
+.adv-stop.is-late .adv-gift { animation: adv-wiggle 2.2s steps(2) infinite; }
+.adv-stop.is-late .adv-num { background: var(--latte); }
+
+/* abierto: caja destapada con su sorpresa y estrellita */
+.adv-stop.is-opened .adv-lid { transform: translate(14px, -14px) rotate(24deg); }
+.adv-inside { font-size: 24px; line-height: 1; transform: translateY(-6px); filter: drop-shadow(2px 2px 0 var(--ink)); }
+.adv-stop.is-opened .adv-num { background: var(--blue-light); }
+.adv-star {
+  position: absolute; top: -18px; left: -12px; z-index: 3; font-size: 20px; line-height: 1; color: var(--warn);
+  text-shadow: 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink);
+}
+
+/* desenvolviendo: la tapa sale volando */
+.adv-stop.is-unwrapping .adv-gift { animation: adv-shake .3s steps(4) 2; }
+.adv-stop.is-unwrapping .adv-lid { transform: translate(24px, -60px) rotate(70deg); opacity: 0; transition: transform .6s steps(6), opacity .6s steps(6); }
+
+.adv-tag {
+  position: absolute; top: -26px; left: 50%; transform: translateX(-50%); z-index: 3;
+  font-family: var(--font-pixel); font-size: 8px; line-height: 1; white-space: nowrap;
+  padding: 4px 5px; background: var(--pink); color: var(--ink); border: 3px solid var(--ink);
+  animation: adv-blink 1.2s steps(2) infinite;
+}
+.adv-tag.is-late { background: var(--latte); font-size: 7px; }
+
+/* regalo final (24): más grande y con luces navideñas */
+.adv-stop.is-final { --s: 84px; }
+.adv-stop.is-final .adv-box::after {
+  content: ""; position: absolute; left: -4px; right: -4px; top: -4px; height: 4px;
+  background: repeating-linear-gradient(90deg, var(--danger) 0 6px, var(--warn) 6px 12px, var(--ok) 12px 18px, var(--pink) 18px 24px);
+  animation: adv-lights 1s steps(2) infinite;
+}
+
+/* el ingeniero parado junto al regalo de hoy */
+.adv-hero {
+  position: absolute; left: calc(100% + 6px); bottom: -4px; width: 27px; height: 48px; z-index: 4;
+  background: url("/assets/ingeniero_v5.2.png") 0 0 / 108px 48px no-repeat;
+  image-rendering: pixelated; pointer-events: none;
+  animation: adv-hero-walk .7s steps(4) infinite;
+  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .5));
+}
+.adv-hero.on-left { left: auto; right: calc(100% + 10px); transform: scaleX(-1); }
+body[data-modo="ajedrez"] .adv-hero { background-image: url("/assets/caballito_ajedrez.png"); }
+
+.adv-stop.is-shaking .adv-gift { animation: adv-shake .35s steps(4); }
+
+/* adornos al lado del camino: entran desde los lados al deslizar */
+.adv-decor {
+  position: absolute; left: var(--x); top: calc(var(--y) * var(--row) / 100);
+  font-size: 26px; line-height: 1; margin: -13px 0 0 -13px; z-index: 1;
+  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .45));
+  opacity: 0; transition: transform .6s steps(6), opacity .3s steps(3);
+}
+.adv-decor.from-left { transform: translateX(-60px) rotate(-20deg); }
+.adv-decor.from-right { transform: translateX(60px) rotate(20deg); }
+.adv-decor.is-in { opacity: .95; transform: none; animation: adv-float 3s steps(4) infinite; animation-delay: calc(var(--n) * -.37s); }
+
+.adv-ending {
+  position: absolute; left: 0; right: 0; top: calc(var(--y) * var(--row) / 100 + 8px);
+  text-align: center; font-family: var(--font-pixel); font-size: 8px; line-height: 1.6; color: var(--pink-pale);
+  text-shadow: 2px 2px 0 var(--ink); margin: 0;
+}
+
+/* suelo nevado */
+.adv-ground {
+  position: relative; z-index: 2; display: flex; justify-content: space-around; align-items: flex-end;
+  margin: 0 -12px; padding: 6px 8px 4px; font-size: 26px; line-height: 1;
+  background: linear-gradient(180deg, #fff 0 10px, var(--blue-pale) 10px);
+  border-top: var(--px) solid var(--ink);
+  box-shadow: inset 0 -6px 0 0 #b9cdee;
+}
+
+/* --- tarjeta de la sorpresa --- */
+.adv-card {
+  position: relative; overflow: hidden; text-align: center; padding: 24px 16px 18px;
+  background: linear-gradient(180deg, #fff 0%, var(--pink-pale) 100%); color: var(--ink);
+  border: 6px solid var(--pink-dark); box-shadow: var(--px) var(--px) 0 0 rgba(0, 0, 0, .45);
+  outline: 4px dashed var(--blue); outline-offset: -14px;
+}
+.adv-card::before, .adv-card::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 8px;
+  background: repeating-linear-gradient(90deg, var(--danger) 0 12px, #fff 12px 24px, var(--ok) 24px 36px, #fff 36px 48px);
+}
+.adv-card::before { top: 0; }
+.adv-card::after { bottom: 0; }
+.adv-card .coupon-kicker { color: var(--pink-dark); }
+.adv-card.is-popping { animation: adv-pop .45s steps(5); }
+.adv-card-emoji { font-size: 64px; line-height: 1.1; margin: 4px 0 8px; }
+.adv-card.is-popping .adv-card-emoji { animation: adv-emoji .8s steps(6); }
+.adv-card h3 { font-size: 13px; color: var(--navy); margin: 0 8px 10px; }
+.adv-card-text { font-size: 23px; color: var(--coffee-dark); margin: 0 10px 12px; }
+.adv-card-prize {
+  display: inline-block; margin: 0 8px 10px; padding: 8px 10px;
+  font-family: var(--font-pixel); font-size: 9px; line-height: 1.6;
+  background: var(--warn); border: 3px solid var(--ink);
+}
+.adv-confetti { position: absolute; inset: 0; pointer-events: none; }
+.adv-confetti i {
+  --a: calc(var(--i) * 20deg);
+  position: absolute; top: 34%; left: 50%; font-style: normal; font-size: 16px; line-height: 1;
+  color: hsl(calc(330 + var(--i) * 11), 85%, 62%);
+  animation: adv-burst 1s steps(10) forwards;
+}
+.adv-confetti i:nth-child(3n + 2) { color: var(--blue); }
+.adv-confetti i:nth-child(3n) { color: var(--saber); }
+
+@keyframes adv-burst {
+  0% { transform: rotate(var(--a)) translateY(0); opacity: 1; }
+  100% { transform: rotate(var(--a)) translateY(-160px) rotate(180deg); opacity: 0; }
+}
+@keyframes adv-blink { 50% { opacity: .3; } }
+@keyframes adv-hop { 50% { transform: translateY(-6px); } }
+@keyframes adv-glow { 50% { transform: scale(1.15); opacity: .7; } }
+@keyframes adv-heart { 0% { transform: translate(-50%, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(-50%, -54px); opacity: 0; } }
+@keyframes adv-wiggle { 0%, 80% { transform: none; } 90% { transform: rotate(-8deg); } 100% { transform: rotate(8deg); } }
+@keyframes adv-float { 50% { translate: 0 -5px; } }
+@keyframes adv-shoot { 0%, 70% { left: -60px; opacity: 0; } 72% { opacity: 1; } 85% { left: 110%; opacity: 0; } 100% { left: 110%; opacity: 0; } }
+@keyframes adv-lights { 50% { filter: hue-rotate(160deg); } }
+@keyframes adv-hero-walk { to { background-position: -108px 0; } }
+@keyframes adv-shake { 25% { transform: translateX(-4px) rotate(-4deg); } 75% { transform: translateX(4px) rotate(4deg); } }
+@keyframes adv-pop { 0% { transform: scale(.4) rotate(-6deg); } 70% { transform: scale(1.06); } 100% { transform: none; } }
+@keyframes adv-emoji { 0% { transform: scale(0); } 60% { transform: scale(1.3) rotate(10deg); } 100% { transform: none; } }
+
+@media (min-width: 640px) {
+  .adv-world { padding: 20px 24px 0; }
+  .adv-count { font-size: 13px; }
+  .adv-map { --row: 124px; margin: 0 40px; }
+  .adv-stop { --s: 74px; }
+  .adv-stop.is-final { --s: 96px; }
+  .adv-decor { font-size: 32px; }
+  .adv-ending { font-size: 10px; }
+  .adv-ground { margin: 0 -24px; font-size: 32px; }
+  .adv-hero { width: 36px; height: 64px; background-size: 144px 64px; }
+  @keyframes adv-hero-walk { to { background-position: -144px 0; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adv-stop, .adv-decor { opacity: 1; transform: none; }
+  .adv-road-reveal { stroke-dashoffset: 0 !important; }
+}

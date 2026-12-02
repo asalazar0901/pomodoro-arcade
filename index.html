@@ -30,6 +30,7 @@
   <nav class="tabs" aria-label="Secciones">
     <button class="tab is-active" data-view="timer" type="button">⏱ Pomodoro</button>
     <button class="tab" data-view="agenda" type="button">📅 Agenda</button>
+    <button class="tab tab-adviento" data-view="adviento" type="button" id="tab-adviento" hidden>🎄 Adviento <span class="adv-dot" id="adviento-dot" hidden aria-label="Hay niveles por abrir"></span></button>
     <button class="tab" data-view="games" type="button">
       🕹 Minijuegos <span id="games-lock" class="lock" aria-hidden="true">🔒</span>
     </button>
@@ -252,6 +253,45 @@
       </p>
     </section>
 
+    <!-- ================== CALENDARIO DE ADVIENTO (js/adviento.js) ================== -->
+    <!-- El contenido de cada día está en public/contenido/adviento.js -->
+    <section id="view-adviento" class="view" aria-labelledby="adviento-title">
+      <h2 id="adviento-title" class="section-title">Calendario de adviento</h2>
+      <p class="form-msg is-error center" id="adviento-error" hidden></p>
+
+      <div class="adv-world">
+        <!-- Cielo: estrellas, la Estrella de la Muerte (de adorno, tranqui) y nieve -->
+        <div class="adv-sky" aria-hidden="true">
+          <span class="adv-deathstar"></span>
+          <span class="adv-twinkle" style="--x:10%;--y:30px"></span>
+          <span class="adv-twinkle" style="--x:34%;--y:12px;--d:.7s"></span>
+          <span class="adv-twinkle" style="--x:58%;--y:44px;--d:1.3s"></span>
+          <span class="adv-twinkle" style="--x:90%;--y:120px;--d:.4s"></span>
+          <span class="adv-shooting"></span>
+        </div>
+        <div class="adv-snow" aria-hidden="true"></div>
+
+        <header class="adv-hud">
+          <p class="adv-crawl">Hace mucho tiempo, en una galaxia muy, muy lejana…</p>
+          <p class="adv-count" id="adviento-count">Faltan… días para Navidad</p>
+          <!-- Barra de progreso: un sable de luz que se va encendiendo -->
+          <div class="adv-saber" aria-hidden="true">
+            <span class="adv-hilt"></span>
+            <span class="adv-blade"><span class="adv-blade-fill" id="adviento-bar"></span></span>
+          </div>
+          <p class="adv-progress" id="adviento-progress" aria-live="polite"></p>
+          <p class="adv-scroll-hint" aria-hidden="true">▼ desliza para recorrer el camino ▼</p>
+        </header>
+
+        <div class="adv-map" id="adviento-root"></div>
+
+        <div class="adv-ground" aria-hidden="true">
+          <span>🌲</span><span>⛄</span><span>💝</span><span>🌲</span><span>🎄</span>
+        </div>
+      </div>
+      <p class="hint light center">Cada regalito se abre en su día. Si se te pasa uno, lo puedes abrir después (hasta fin de mes).</p>
+    </section>
+
     <!-- ====================== VISTA 2: MINIJUEGOS ====================== -->
     <section id="view-games" class="view" aria-labelledby="games-title">
       <h2 id="games-title" class="section-title">Zona de minijuegos</h2>
@@ -393,6 +433,25 @@
       <div class="controls">
         <button class="btn btn-brown" type="button" id="coupon-redeem">✔ Marcar como canjeado</button>
         <button class="btn btn-ghost light" type="button" id="coupon-close">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================== MODAL: PUERTA DEL CALENDARIO DE ADVIENTO ================== -->
+  <div class="modal" id="adviento-modal" hidden role="dialog" aria-modal="true" aria-labelledby="adv-modal-title">
+    <div class="modal-inner">
+      <div class="adv-card" id="adv-card">
+        <div class="adv-confetti" id="adv-confetti" aria-hidden="true"></div>
+        <p class="coupon-kicker" id="adv-modal-kicker">★ NIVEL 1 ★</p>
+        <div class="adv-card-emoji" id="adv-modal-emoji">🎁</div>
+        <h3 id="adv-modal-title">Día 1</h3>
+        <p class="adv-card-text" id="adv-modal-text"></p>
+        <p class="adv-card-prize" id="adv-modal-prize" hidden></p>
+        <p class="coupon-foot">Con amor, tu novia 💙</p>
+      </div>
+      <div class="controls">
+        <button class="btn btn-brown" type="button" id="adv-modal-coupon" hidden>🎫 Ver mi cupón</button>
+        <button class="btn btn-ghost light" type="button" id="adv-modal-close">Cerrar</button>
       </div>
     </div>
   </div>

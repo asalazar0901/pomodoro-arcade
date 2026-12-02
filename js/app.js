@@ -12,6 +12,7 @@ import { Hangman, Cryptogram, CrypticClue, Cosidle, Trivia, ChessPuzzle } from '
 import { ArcadeGame, ARCADE_TICKET_SCORE } from './arcade.js';
 import { initSyllabus } from './syllabus.js';
 import { initAgenda } from './agenda.js';
+import { initAdviento } from './adviento.js';
 import { audio } from './audio.js';
 import { initLogros, renderLogros } from './logros.js';
 import { initChessMode } from './chess.js';
@@ -597,8 +598,16 @@ initAntiCheat((message) => {
    --------------------------------------------------------------------- */
 const syllabus = initSyllabus();
 const agenda = await initAgenda(); // lee public/contenido/notas.js y eventos.js
+// Calendario de adviento (public/contenido/adviento.js). La pestaña solo se ve en diciembre.
+const adviento = await initAdviento({
+  toast, audio, openCoupon,
+  onSeason: (visible) => {
+    $('#tab-adviento').hidden = !visible;
+    if (!visible && currentView === 'adviento') showView('timer');
+  },
+});
 store.subscribe(() => {
-  renderStats(); renderShop(); renderOwned(); syllabus.render(); agenda.render();
+  renderStats(); renderShop(); renderOwned(); syllabus.render(); agenda.render(); adviento.render();
   if (currentView === 'logros') renderLogros($('#logros-root'), logros, store);
   chessMode?.render();
 });
