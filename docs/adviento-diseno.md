@@ -1,6 +1,6 @@
 # Diseño aprobado: Navidad galáctica
 
-La ilustración `public/assets/adviento-galaxia.png` conserva la estación y la pareja personalizada aprobadas. Es un recurso de pixel art creado con la herramienta integrada de generación de imágenes; no incluye las puertas, los números ni textos de interfaz.
+La ilustración `public/assets/adviento-galaxia-transparente.png` conserva la estación y la pareja personalizada aprobadas. Es un recurso de pixel art creado con la herramienta integrada de generación de imágenes; no incluye las puertas, los números ni textos de interfaz.
 
 - Las 24 puertas son botones HTML, en una cuadrícula de cuatro columnas y seis filas.
 - El panel ocupa left:26.4%, top:26.4%, width:47.2%, height:34.8% del lienzo de 1024 × 1536. Estos límites están en `css/adviento-galaxia.css`.

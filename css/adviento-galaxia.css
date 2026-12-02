@@ -74,3 +74,15 @@
   .adv-meteors { display: none; }
   #view-adviento .adv-twinkle, .adv-song-bars i { animation: none !important; }
 }
+
+/* El cielo vive detrás del recorte transparente y cubre todo el calendario. */
+#view-adviento .adv-sky { opacity: .9; }
+#view-adviento .adv-world { background-color: #020a2b; }
+.adv-meteors { z-index: 1; }
+.adv-meteors i { animation-name: adv-meteor-across; }
+@keyframes adv-meteor-across {
+  0% { top: -3%; transform: translateX(0); opacity: 0; }
+  3% { opacity: 1; }
+  65% { top: 103%; transform: translateX(170px); opacity: 0; }
+  100% { top: 103%; transform: translateX(170px); opacity: 0; }
+}
