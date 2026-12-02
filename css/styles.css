@@ -926,12 +926,20 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
 }
 .adv-progress { font-size: 19px; color: var(--pink-pale); margin: 0 0 4px; }
 
-/* --- cuadrícula de regalitos --- */
-.adv-map {
-  position: relative; z-index: 2;
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 44px 8px;
-  padding: 34px 6px 20px;
+/* --- árbol de esferas + regalos debajo --- */
+.adv-map { position: relative; z-index: 2; padding: 8px 0 10px; }
+.adv-tree-wrap { position: relative; width: 100%; max-width: 460px; margin: 0 auto; aspect-ratio: 64 / 80; }
+.adv-tree { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(4px 4px 0 rgba(0, 0, 0, .35)); }
+.adv-light { animation: adv-blink 1.4s steps(2) infinite; animation-delay: var(--d); }
+.adv-topstar { animation: adv-starglow 1.6s steps(2) infinite; }
+@keyframes adv-starglow { 50% { filter: brightness(1.35) drop-shadow(0 0 2px #fff3c4); } }
+
+.adv-presents {
+  position: relative; display: flex; justify-content: center; align-items: flex-end; gap: 6px;
+  margin: calc(min(100%, 460px) * -.13) auto 22px; max-width: 460px; padding: 0 4px;
 }
+.adv-presents .adv-stop { --s: 70px; }
+
 .adv-stop {
   --s: 80px;
   position: relative; justify-self: center;
@@ -1107,4 +1115,62 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
 
 @media (prefers-reduced-motion: reduce) {
   .adv-stop { opacity: 1; transform: none; }
+}
+
+/* --- esferas --- */
+.adv-stop.adv-orb {
+  position: absolute; width: 11.5%; height: auto; aspect-ratio: 14 / 17;
+  margin: -7% 0 0 -5.75%; z-index: 3;
+  transform: translateY(-40px) scale(0); transition-delay: calc(var(--n) * 45ms);
+}
+.adv-stop.adv-orb.is-in { transform: none; }
+.adv-stop.adv-orb::after { display: none; }
+.adv-orb-svg { display: block; width: 100%; height: 100%; filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .45)); transform-origin: 50% 0; }
+.adv-orb-num {
+  position: absolute; left: 0; right: 0; top: 52%; transform: translateY(-50%);
+  font-family: var(--font-pixel); font-size: clamp(7px, 2.2vw, 10px); line-height: 1; text-align: center; color: #fff;
+  text-shadow: 1px 1px 0 var(--ink), -1px 1px 0 var(--ink), 1px -1px 0 var(--ink), -1px -1px 0 var(--ink);
+  pointer-events: none;
+}
+.adv-orb-lock { position: absolute; right: -6px; bottom: -4px; font-size: clamp(10px, 3vw, 14px); line-height: 1; filter: drop-shadow(1px 1px 0 var(--ink)); }
+.adv-orb.is-locked .adv-orb-num, .adv-orb.is-expired .adv-orb-num { color: #e6e9f0; }
+/* se mecen un poquito, como colgadas */
+.adv-orb.is-in .adv-orb-svg { animation: adv-swing 3s steps(4) infinite; animation-delay: calc(var(--n) * -.31s); }
+.adv-orb.is-locked.is-in .adv-orb-svg, .adv-orb.is-expired.is-in .adv-orb-svg { animation: none; }
+@keyframes adv-swing { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+
+/* hoy: parpadea y brilla */
+.adv-orb.is-today .adv-orb-svg { animation: adv-orbblink .8s steps(2) infinite; }
+@keyframes adv-orbblink { 50% { filter: brightness(1.6) drop-shadow(0 0 6px #fff) drop-shadow(0 0 10px var(--pink)); } }
+.adv-orb.is-today::before { inset: -40%; }
+.adv-orb .adv-hearts i { font-size: 12px; }
+.adv-orb.is-late .adv-orb-svg { animation: adv-wiggle 2.2s steps(2) infinite; }
+
+/* abierta: burbuja con la sorpresa */
+.adv-bubble {
+  position: absolute; left: 50%; top: 55%; transform: translate(-50%, -50%);
+  width: 120%; aspect-ratio: 1; display: grid; place-items: center;
+  font-size: clamp(16px, 5vw, 24px); line-height: 1;
+  background: radial-gradient(circle, rgba(255, 255, 255, .55), rgba(255, 214, 232, .25) 60%, transparent 72%);
+  animation: adv-peek-b 2.6s steps(2) infinite;
+}
+@keyframes adv-peek-b { 50% { transform: translate(-50%, -58%); } }
+
+/* ¡revienta! */
+.adv-shards { position: absolute; left: 50%; top: 58%; width: 0; height: 0; pointer-events: none; }
+.adv-shards i { position: absolute; width: 5px; height: 5px; background: var(--c); border: 1px solid var(--ink); opacity: 0; }
+.adv-orb.is-unwrapping .adv-orb-svg, .adv-orb.is-unwrapping .adv-orb-num { animation: adv-pop-orb .5s steps(5) forwards; }
+.adv-orb.is-unwrapping .adv-shards i { animation: adv-shard .6s steps(6) .25s forwards; }
+@keyframes adv-pop-orb { 0% { transform: scale(1); } 60% { transform: scale(1.45); filter: brightness(1.8); } 100% { transform: scale(0); opacity: 0; } }
+@keyframes adv-shard {
+  0% { opacity: 1; transform: rotate(calc(var(--k) * 45deg)) translateY(0); }
+  100% { opacity: 0; transform: rotate(calc(var(--k) * 45deg)) translateY(-34px) rotate(90deg); }
+}
+
+@media (min-width: 640px) {
+  .adv-presents .adv-stop { --s: 92px; }
+  .adv-presents { gap: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .adv-stop.adv-orb { transform: none; }
 }

@@ -82,8 +82,8 @@ function inSeason(year) {
 }
 
 /* =====================================================================
-   Cuadrícula de 24 regalitos. Al deslizar, los regalos van apareciendo
-   con animación (uno tras otro).
+   Árbol de esferas (días 1-20) y regalos bajo el árbol (días 21-24).
+   Al deslizar, las esferas y los regalos aparecen con animación.
    ===================================================================== */
 
 /* ---------- regalitos en pixel art (SVG en una cuadrícula de 32×32) ----------
@@ -175,6 +175,74 @@ function premioLabel(p) {
   return '';
 }
 
+
+/* ---------- árbol de esferas ----------
+   Los días 1 a 20 son esferas colgadas del pino; del 21 al 24, regalos
+   debajo del árbol. El árbol se dibuja en una cuadrícula de 64×80. */
+const ORB_DAYS = 20;
+// Dónde va cada esfera (x, y en la cuadrícula del árbol) y qué día le toca
+const ORB_SPOTS = [
+  [32, 16], [27, 23], [37, 23],
+  [26, 30], [38, 30], [20, 37], [32, 36], [44, 37],
+  [22, 45], [33, 46], [43, 44], [15, 53], [26, 54], [38, 53], [49, 54],
+  [13, 64], [24, 63], [36, 65], [47, 63], [55, 67],
+];
+const ORB_ORDER = [7, 1, 14, 3, 18, 10, 5, 20, 12, 2, 16, 8, 19, 4, 11, 15, 6, 13, 9, 17];
+const ORB_COLORS = [
+  { fill: '#2f6fed', shade: '#1f4fb8', band: '#7fb2ff' },
+  { fill: '#ff7eb6', shade: '#c2457f', band: '#ffd6e8' },
+  { fill: '#e9b949', shade: '#a87a1c', band: '#fff3c4' },
+  { fill: '#d1495b', shade: '#8e2433', band: '#ffb3bd' },
+  { fill: '#7fb2ff', shade: '#2f6fed', band: '#ffffff' },
+  { fill: '#c2457f', shade: '#7d2550', band: '#ff7eb6' },
+];
+
+function treeSvg() {
+  const tiers = [[48, 70, 31], [33, 56, 25], [20, 40, 19], [8, 26, 13]]; // de abajo hacia arriba
+  let out = '';
+  out += px(27, 69, 10, 10, INK) + px(28, 70, 8, 8, '#6f4e37') + px(28, 70, 2, 8, '#a8754f') + px(34, 70, 2, 8, '#4a3222');
+  for (const [top, bottom, max] of tiers) {
+    for (let y = top; y <= bottom; y++) {
+      const hw = Math.round(2 + (max - 2) * (y - top) / (bottom - top));
+      out += px(32 - hw - 1, y, hw * 2 + 2, 1, INK);
+      out += px(32 - hw, y, hw * 2, 1, '#2f8a43');
+      out += px(32 - hw, y, Math.min(3, hw), 1, '#4fb860');
+      out += px(32 + hw - Math.min(4, hw), y, Math.min(4, hw), 1, '#1f6332');
+    }
+    const hw = max;
+    out += px(32 - hw - 1, bottom + 1, hw * 2 + 2, 1, INK);
+    // nieve en el borde de cada piso
+    for (let x = 32 - hw; x < 32 + hw; x++) if ((x + bottom) % 5 < 3) out += px(x, bottom - ((x % 3) === 0 ? 1 : 0), 1, 1, '#ffffff');
+  }
+  // lucecitas que parpadean
+  const lights = [[30, 19], [35, 27], [25, 33], [41, 34], [29, 41], [17, 49], [40, 49], [31, 58], [20, 59], [44, 60], [9, 68], [33, 69]];
+  const lc = ['#ff7eb6', '#e9b949', '#7fb2ff', '#ffffff'];
+  out += lights.map(([x, y], i) => `<rect class="adv-light" style="--d:${(i % 4) * 0.35}s" x="${x}" y="${y}" width="1" height="1" fill="${lc[i % 4]}"/>`).join('');
+  // estrella de la punta
+  const star = ['...x...', '..xyx..', 'xxxyxxx', '.xyyyx.', '..xyx..', '.xx.xx.', 'x.....x'];
+  out += `<g class="adv-topstar">${mapToRects(star, 29, 0, { x: '#e9b949', y: '#fff3c4' })}</g>`;
+  return `<svg class="adv-tree" viewBox="0 0 64 80" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
+}
+
+function orbSvg(i, { locked }) {
+  const c = locked ? { fill: '#8a93a6', shade: '#5d6577', band: '#c9cfdb' } : ORB_COLORS[i % ORB_COLORS.length];
+  const half = [2, 4, 5, 5, 6, 6, 6, 6, 6, 5, 5, 4, 2];
+  let out = px(6, 0, 2, 1, INK) + px(5, 1, 4, 3, INK) + px(6, 2, 2, 1, '#e9b949'); // gancho y tapita
+  half.forEach((hw, r) => {
+    const y = 3 + r;
+    out += px(7 - hw - 1, y, hw * 2 + 2, 1, INK);
+  });
+  out += px(7 - 2, 2, 4, 1, INK) + px(7 - 2, 3 + 13, 4, 1, INK);
+  half.forEach((hw, r) => {
+    const y = 3 + r;
+    out += px(7 - hw, y, hw * 2, 1, c.fill);
+    out += px(7 + hw - 2, y, 2, 1, c.shade);
+    if (r === 6 || r === 7) out += px(7 - hw, y, hw * 2, 1, c.band);
+  });
+  out += px(3, 5, 2, 2, '#ffffff') + px(5, 4, 1, 1, '#ffffff');
+  return `<svg class="adv-orb-svg" viewBox="0 0 14 17" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
+}
+
 export async function initAdviento({ toast, audio, openCoupon, onSeason }) {
   const $ = (sel) => document.querySelector(sel);
   const root = $('#adviento-root');
@@ -195,32 +263,61 @@ export async function initAdviento({ toast, audio, openCoupon, onSeason }) {
     $('#adviento-progress').textContent = `${opened}/${DAYS} regalitos abiertos${pending ? ` · ${pending} esperándote` : ''}`;
     $('#adviento-bar').style.width = `${(opened / DAYS) * 100}%`;
 
+    const labelOf = (state, day, info) => ({
+      locked: `Día ${day}, bloqueado hasta el ${day} de diciembre`,
+      today: `Día ${day}, ¡se abre hoy!`,
+      late: `Día ${day}, disponible`,
+      opened: `Día ${day}, abierto: ${info.titulo || ''}`,
+      expired: `Día ${day}, ya cerró`,
+    }[state]);
+    const extras = (state) => `
+      ${state === 'today' ? '<span class="adv-tag" aria-hidden="true">¡HOY!</span><span class="adv-hearts" aria-hidden="true"><i>♥</i><i>♥</i><i>♥</i></span>' : ''}
+      ${state === 'late' ? '<span class="adv-tag is-late" aria-hidden="true">¡ÁBREME!</span>' : ''}`;
+
+    // Esferas del árbol (días 1 a 20)
+    const orbs = ORB_SPOTS.map(([x, y], slot) => {
+      const day = ORB_ORDER[slot];
+      const i = day - 1;
+      const state = states[i];
+      const info = byDay.get(day) || {};
+      const locked = state === 'locked' || state === 'expired';
+      const key = `o${day}`;
+      const shards = Array.from({ length: 8 }, (_, k) => `<i style="--k:${k}"></i>`).join('');
+      return `
+        <button type="button" class="adv-stop adv-orb is-${state}${seen.has(key) ? ' is-in' : ''}" data-day="${day}" data-key="${key}"
+                style="left:${(x / 64) * 100}%;top:${(y / 80) * 100}%;--n:${slot};--c:${(ORB_COLORS[i % ORB_COLORS.length]).fill}" aria-label="${escapeHtml(labelOf(state, day, info))}">
+          ${state === 'opened'
+            ? `<span class="adv-bubble" aria-hidden="true">${escapeHtml(info.emoji || '⭐')}</span>`
+            : `${orbSvg(i, { locked })}<span class="adv-orb-num" aria-hidden="true">${day}</span>`}
+          ${locked ? '<span class="adv-orb-lock" aria-hidden="true">🔒</span>' : ''}
+          <span class="adv-shards" aria-hidden="true">${shards}</span>
+          ${state === 'today' ? '<span class="adv-hearts" aria-hidden="true"><i>♥</i><i>♥</i><i>♥</i></span>' : ''}
+        </button>`;
+    }).join('');
+
+    // Regalos debajo del árbol (días 21 a 24)
+    const gifts = states.slice(ORB_DAYS).map((state, k) => {
+      const i = ORB_DAYS + k;
+      const day = i + 1;
+      const info = byDay.get(day) || {};
+      const inside = state === 'opened' ? escapeHtml(info.emoji || '⭐') : '';
+      const key = `l${day}`;
+      return `
+        <button type="button" class="adv-stop adv-present is-${state}${day === DAYS ? ' is-final' : ''}${seen.has(key) ? ' is-in' : ''}" data-day="${day}" data-key="${key}"
+                style="--n:${k}" aria-label="${escapeHtml(labelOf(state, day, info))}">
+          <span class="adv-gift">
+            ${giftSvg(i, { locked: state === 'locked' || state === 'expired' })}
+            ${inside ? `<span class="adv-inside">${inside}</span>` : ''}
+          </span>
+          <span class="adv-num"><span>${day}</span></span>
+          ${state === 'opened' ? '<span class="adv-star" aria-hidden="true">★</span>' : ''}
+          ${extras(state)}
+        </button>`;
+    }).join('');
+
     root.innerHTML = `
-      ${states.map((state, i) => {
-        const day = i + 1;
-        const info = byDay.get(day) || {};
-        const label = {
-          locked: `Día ${day}, bloqueado hasta el ${day} de diciembre`,
-          today: `Día ${day}, ¡se abre hoy!`,
-          late: `Día ${day}, disponible`,
-          opened: `Día ${day}, abierto: ${info.titulo || ''}`,
-          expired: `Día ${day}, ya cerró`,
-        }[state];
-        const inside = state === 'opened' ? escapeHtml(info.emoji || '⭐') : '';
-        const key = `l${day}`;
-        return `
-          <button type="button" class="adv-stop is-${state}${day === DAYS ? ' is-final' : ''}${seen.has(key) ? ' is-in' : ''}" data-day="${day}" data-key="${key}"
-                  style="--n:${i}" aria-label="${escapeHtml(label)}">
-            <span class="adv-gift">
-              ${giftSvg(i, { locked: state === 'locked' || state === 'expired' })}
-              ${inside ? `<span class="adv-inside">${inside}</span>` : ''}
-            </span>
-            <span class="adv-num"><span>${day}</span></span>
-            ${state === 'opened' ? '<span class="adv-star" aria-hidden="true">★</span>' : ''}
-            ${state === 'today' ? '<span class="adv-tag" aria-hidden="true">¡HOY!</span><span class="adv-hearts" aria-hidden="true"><i>♥</i><i>♥</i><i>♥</i></span>' : ''}
-            ${state === 'late' ? '<span class="adv-tag is-late" aria-hidden="true">¡ÁBREME!</span>' : ''}
-          </button>`;
-      }).join('')}`;
+      <div class="adv-tree-wrap">${treeSvg()}${orbs}</div>
+      <div class="adv-presents">${gifts}</div>`;
 
     // Puntito en la pestaña cuando hay algo por abrir
     $('#adviento-dot').hidden = pending === 0;
