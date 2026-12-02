@@ -87,7 +87,7 @@ function inSeason(year) {
    ===================================================================== */
 
 // Arte aprobado fijo; las 24 puertas y el HUD siguen siendo interactivos.
-const STATION_ART = `${import.meta.env.BASE_URL}assets/adviento-galaxia-transparente.png`;
+const STATION_ART = `${import.meta.env.BASE_URL}assets/adviento-estacion-retro.png`;
 function premioLabel(p) {
   if (p?.tipo === 'tickets') return `+${Number(p.cantidad) || 0} 🎟️`;
   if (p?.tipo === 'cupon') return 'Cupón 🎫';
