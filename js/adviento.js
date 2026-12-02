@@ -180,14 +180,22 @@ function premioLabel(p) {
    Los días 1 a 20 son esferas colgadas del pino; del 21 al 24, regalos
    debajo del árbol. El árbol se dibuja en una cuadrícula de 64×80. */
 const ORB_DAYS = 20;
-// Dónde va cada esfera (x, y en la cuadrícula del árbol) y qué día le toca
-const ORB_SPOTS = [
-  [32, 16], [27, 23], [37, 23],
-  [26, 30], [38, 30], [20, 37], [32, 36], [44, 37],
-  [22, 45], [33, 46], [43, 44], [15, 53], [26, 54], [38, 53], [49, 54],
-  [13, 64], [24, 63], [36, 65], [47, 63], [55, 67],
-];
-const ORB_ORDER = [7, 1, 14, 3, 18, 10, 5, 20, 12, 2, 16, 8, 19, 4, 11, 15, 6, 13, 9, 17];
+// El árbol se dibuja en una cuadrícula de 96×120. Pisos: [arriba, abajo, medio ancho máximo]
+const TREE_W = 96, TREE_H = 120, TREE_CX = 48;
+const TIERS = [[10, 30, 11], [22, 45, 18], [35, 60, 25], [48, 75, 32], [62, 90, 38], [76, 104, 45]];
+// Esferas por piso (1+2+3+4+4+6 = 20), repartidas con espacio parejo para que no choquen
+const ORB_ROWS = [1, 2, 3, 4, 4, 6];
+const ORB_SPOTS = ORB_ROWS.flatMap((count, t) => {
+  const [top, bottom, max] = TIERS[t];
+  const y = bottom - 5;
+  const hw = (max * (y - top)) / (bottom - top) - 3; // margen para que no se salgan del borde
+  return Array.from({ length: count }, (_, k) => {
+    const x = count === 1 ? TREE_CX : TREE_CX - hw + (2 * hw * k) / (count - 1);
+    return [x, y + (k % 2 ? 2 : -1)]; // pequeño zigzag para que se vea natural
+  });
+});
+// Qué día cuelga en cada lugar (de arriba hacia abajo, de izquierda a derecha)
+const ORB_ORDER = [1, 7, 14, 3, 18, 10, 5, 20, 12, 2, 16, 8, 19, 4, 11, 15, 6, 13, 9, 17];
 const ORB_COLORS = [
   { fill: '#2f6fed', shade: '#1f4fb8', band: '#7fb2ff' },
   { fill: '#ff7eb6', shade: '#c2457f', band: '#ffd6e8' },
@@ -198,30 +206,106 @@ const ORB_COLORS = [
 ];
 
 function treeSvg() {
-  const tiers = [[48, 70, 31], [33, 56, 25], [20, 40, 19], [8, 26, 13]]; // de abajo hacia arriba
+  const C = { out: INK, dark: '#14472a', core: '#1f6a37', mid: '#2f8a43', light: '#4fae5c', hi: '#8fd27a', snow: '#ffffff', snow2: '#dbe9ff' };
+  const halfAt = ([top, bottom, max], y) => Math.round(2 + ((max - 2) * (y - top)) / (bottom - top));
   let out = '';
-  out += px(27, 69, 10, 10, INK) + px(28, 70, 8, 8, '#6f4e37') + px(28, 70, 2, 8, '#a8754f') + px(34, 70, 2, 8, '#4a3222');
-  for (const [top, bottom, max] of tiers) {
+  // tronco con veta
+  out += px(41, 102, 14, 14, INK) + px(42, 103, 12, 12, '#6f4e37') + px(42, 103, 3, 12, '#a8754f') + px(50, 103, 4, 12, '#4a3222') + px(46, 106, 1, 6, '#4a3222');
+
+  // pisos de abajo hacia arriba, para que cada piso de arriba quede encima del de abajo
+  for (let t = TIERS.length - 1; t >= 0; t--) {
+    const tier = TIERS[t];
+    const [top, bottom] = tier;
     for (let y = top; y <= bottom; y++) {
-      const hw = Math.round(2 + (max - 2) * (y - top) / (bottom - top));
-      out += px(32 - hw - 1, y, hw * 2 + 2, 1, INK);
-      out += px(32 - hw, y, hw * 2, 1, '#2f8a43');
-      out += px(32 - hw, y, Math.min(3, hw), 1, '#4fb860');
-      out += px(32 + hw - Math.min(4, hw), y, Math.min(4, hw), 1, '#1f6332');
+      let hw = halfAt(tier, y);
+      const x0 = TREE_CX - hw;
+      const w = hw * 2;
+      // contorno
+      out += px(x0 - 1, y, w + 2, 1, C.out);
+      // volumen: luz a la izquierda, sombra a la derecha, con tramado de 16 bits en los cambios
+      const a = Math.round(w * 0.22), b = Math.round(w * 0.42), c = Math.round(w * 0.7), d = Math.round(w * 0.86);
+      out += px(x0, y, w, 1, C.mid);
+      out += px(x0, y, a, 1, C.light);
+      if (y % 2) out += px(x0 + a, y, 1, 1, C.light);
+      out += px(x0 + c, y, w - c, 1, C.core);
+      if (y % 2 === 0) out += px(x0 + c - 1, y, 1, 1, C.core);
+      out += px(x0 + d, y, w - d, 1, C.dark);
+      if (w > 6 && (y - top) % 4 === 1) out += px(x0 + 1, y, 1, 1, C.hi);
+      // agujas: textura de ramitas en diagonal
+      if (w > 8 && (y + t) % 3 === 0) out += px(x0 + b + ((y * 5) % Math.max(1, c - b)), y, 2, 1, C.core);
     }
-    const hw = max;
-    out += px(32 - hw - 1, bottom + 1, hw * 2 + 2, 1, INK);
-    // nieve en el borde de cada piso
-    for (let x = 32 - hw; x < 32 + hw; x++) if ((x + bottom) % 5 < 3) out += px(x, bottom - ((x % 3) === 0 ? 1 : 0), 1, 1, '#ffffff');
+    // puntas de las ramas que caen en el borde de abajo (festón)
+    const hwB = halfAt(tier, bottom);
+    for (let x = TREE_CX - hwB; x < TREE_CX + hwB; x += 4) {
+      const lit = x < TREE_CX - hwB * 0.4;
+      out += px(x - 1, bottom + 1, 4, 1, C.out) + px(x, bottom + 1, 2, 1, lit ? C.light : x > TREE_CX + hwB * 0.4 ? C.dark : C.mid);
+      out += px(x, bottom + 2, 2, 1, C.out);
+      // nieve en las puntas
+      if ((x + t) % 8 < 4) out += px(x, bottom, 2, 1, x < TREE_CX ? C.snow : C.snow2);
+    }
+    // sombra que deja este piso sobre el de abajo
+    if (t < TIERS.length - 1) {
+      const lower = TIERS[t + 1];
+      for (let k = 3; k <= 4; k++) {
+        const y = bottom + k;
+        const hl = halfAt(lower, y);
+        const hs = Math.min(hwB, hl - 1);
+        out += `<rect x="${TREE_CX - hs}" y="${y}" width="${hs * 2}" height="1" fill="#0b2e1a" opacity="${k === 3 ? 0.55 : 0.3}"/>`;
+      }
+    }
+    // nieve sobre el lado iluminado
+    for (let y = top + 2; y < bottom - 1; y += 3) out += px(TREE_CX - halfAt(tier, y), y, 2, 1, C.snow);
   }
-  // lucecitas que parpadean
-  const lights = [[30, 19], [35, 27], [25, 33], [41, 34], [29, 41], [17, 49], [40, 49], [31, 58], [20, 59], [44, 60], [9, 68], [33, 69]];
+
+  // guirnalda dorada que cruza cada piso
+  const tinsel = ['#e9b949', '#fff3c4', '#e9b949', '#ff7eb6'];
+  TIERS.forEach((tier, t) => {
+    if (t === 0) return;
+    const [top, bottom] = tier;
+    const y0 = top + Math.round((bottom - top) * 0.35);
+    const y1 = top + Math.round((bottom - top) * 0.62);
+    const h0 = halfAt(tier, y0) - 1;
+    const h1 = halfAt(tier, y1) - 1;
+    const x0 = TREE_CX - h0, x1 = TREE_CX + h1;
+    const steps = Math.round((x1 - x0) / 2);
+    for (let k = 0; k <= steps; k++) {
+      const u = k / steps;
+      const x = Math.round(x0 + (x1 - x0) * u);
+      const y = Math.round(y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * 3);
+      out += px(x, y, 2, 1, tinsel[(k + t) % tinsel.length]);
+    }
+  });
+
+  // lucecitas que parpadean, repartidas por los pisos
   const lc = ['#ff7eb6', '#e9b949', '#7fb2ff', '#ffffff'];
-  out += lights.map(([x, y], i) => `<rect class="adv-light" style="--d:${(i % 4) * 0.35}s" x="${x}" y="${y}" width="1" height="1" fill="${lc[i % 4]}"/>`).join('');
-  // estrella de la punta
-  const star = ['...x...', '..xyx..', 'xxxyxxx', '.xyyyx.', '..xyx..', '.xx.xx.', 'x.....x'];
-  out += `<g class="adv-topstar">${mapToRects(star, 29, 0, { x: '#e9b949', y: '#fff3c4' })}</g>`;
-  return `<svg class="adv-tree" viewBox="0 0 64 80" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
+  let n = 0;
+  TIERS.forEach((tier, t) => {
+    const [top, bottom] = tier;
+    for (let y = top + 4; y < bottom - 2; y += 5) {
+      const hw = halfAt(tier, y) - 2;
+      for (let x = TREE_CX - hw + ((y * 3 + t) % 5); x < TREE_CX + hw; x += 9) {
+        out += `<rect class="adv-light" style="--d:${(n % 4) * 0.35}s" x="${x}" y="${y}" width="1" height="1" fill="${lc[n % 4]}"/>`;
+        n++;
+      }
+    }
+  });
+
+  // estrella de la punta con brillo
+  const star = [
+    '....x....',
+    '...xyx...',
+    '...xyx...',
+    'xxxxyyxxx',
+    '.xyyyyyx.',
+    '..xyyyx..',
+    '..xyxyx..',
+    '.xx...xx.',
+  ];
+  out += `<circle class="adv-halo" cx="${TREE_CX}" cy="6" r="9" fill="url(#adv-star-glow)"/>`;
+  out += `<g class="adv-topstar">${mapToRects(star, TREE_CX - 4, 1, { x: '#e9b949', y: '#fff3c4' })}</g>`;
+  return `<svg class="adv-tree" viewBox="0 0 ${TREE_W} ${TREE_H}" shape-rendering="crispEdges" aria-hidden="true">
+      <defs><radialGradient id="adv-star-glow"><stop offset="0" stop-color="#fff3c4" stop-opacity=".8"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient></defs>
+      ${out}</svg>`;
 }
 
 function orbSvg(i, { locked }) {
@@ -240,7 +324,8 @@ function orbSvg(i, { locked }) {
     if (r === 6 || r === 7) out += px(7 - hw, y, hw * 2, 1, c.band);
   });
   out += px(3, 5, 2, 2, '#ffffff') + px(5, 4, 1, 1, '#ffffff');
-  return `<svg class="adv-orb-svg" viewBox="0 0 14 17" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
+  if (locked) out += px(9, 11, 5, 1, INK) + px(9, 11, 1, 2, INK) + px(13, 11, 1, 2, INK) + px(8, 13, 7, 5, INK) + px(9, 14, 5, 3, '#e9b949') + px(11, 15, 1, 1, INK);
+  return `<svg class="adv-orb-svg" viewBox="0 0 15 18" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
 }
 
 
@@ -401,11 +486,10 @@ export async function initAdviento({ toast, audio, openCoupon, onSeason }) {
       const shards = Array.from({ length: 8 }, (_, k) => `<i style="--k:${k}"></i>`).join('');
       return `
         <button type="button" class="adv-stop adv-orb is-${state}${seen.has(key) ? ' is-in' : ''}" data-day="${day}" data-key="${key}"
-                style="left:${(x / 64) * 100}%;top:${(y / 80) * 100}%;--n:${slot};--c:${(ORB_COLORS[i % ORB_COLORS.length]).fill}" aria-label="${escapeHtml(labelOf(state, day, info))}">
+                style="left:${(x / TREE_W) * 100}%;top:${(y / TREE_H) * 100}%;--n:${slot};--c:${(ORB_COLORS[i % ORB_COLORS.length]).fill}" aria-label="${escapeHtml(labelOf(state, day, info))}">
           ${state === 'opened'
             ? `<span class="adv-bubble" aria-hidden="true">${escapeHtml(info.emoji || '⭐')}</span>`
             : `${orbSvg(i, { locked })}<span class="adv-orb-num" aria-hidden="true">${day}</span>`}
-          ${locked ? '<span class="adv-orb-lock" aria-hidden="true">🔒</span>' : ''}
           <span class="adv-shards" aria-hidden="true">${shards}</span>
           ${state === 'today' ? '<span class="adv-hearts" aria-hidden="true"><i>♥</i><i>♥</i><i>♥</i></span>' : ''}
         </button>`;
