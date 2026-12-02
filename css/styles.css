@@ -929,11 +929,11 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
 /* --- cuadrícula de regalitos --- */
 .adv-map {
   position: relative; z-index: 2;
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 50px 14px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 44px 8px;
   padding: 34px 6px 20px;
 }
 .adv-stop {
-  --s: 68px;
+  --s: 80px;
   position: relative; justify-self: center;
   width: var(--s); height: var(--s);
   padding: 0; border: 0; background: none;
@@ -946,49 +946,40 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
 .adv-stop:active .adv-gift { transform: translate(2px, 2px); }
 /* sombrita de nieve bajo cada regalo */
 .adv-stop::after {
-  content: ""; position: absolute; left: -6px; right: -6px; bottom: -8px; height: 8px; z-index: -1;
-  background: var(--blue-pale); border: 3px solid var(--ink); border-radius: 50%; opacity: .9;
+  content: ""; position: absolute; left: 8%; right: 8%; bottom: -5px; height: 8px; z-index: -1;
+  background: rgba(219, 233, 255, .35); border-radius: 50%;
 }
 
 .adv-gift { position: absolute; inset: 0; display: block; }
-.adv-box {
-  position: absolute; left: 4px; right: 4px; bottom: 0; top: 30%;
-  display: grid; place-items: center;
-  border: var(--px) solid var(--ink); box-shadow: var(--px) var(--px) 0 0 rgba(0, 0, 0, .5);
-  background:
-    linear-gradient(90deg, transparent 42%, var(--ribbon) 42% 58%, transparent 58%),
-    var(--paper-pattern), var(--paper);
+.adv-svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, .45)); }
+.adv-lid { transform-box: fill-box; transform-origin: 80% 100%; transition: transform .5s steps(5), opacity .5s steps(5); }
+.adv-inner { display: none; }
+.adv-inside {
+  position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%);
+  font-size: calc(var(--s) * .36); line-height: 1; filter: drop-shadow(2px 2px 0 var(--ink));
+  animation: adv-peek 2.4s steps(2) infinite;
 }
-.adv-lid {
-  position: absolute; left: 0; right: 0; top: 14%; height: 22%; z-index: 2;
-  border: var(--px) solid var(--ink);
-  background: linear-gradient(90deg, transparent 42%, var(--ribbon) 42% 58%, transparent 58%), var(--paper);
-  transition: transform .5s steps(5);
-}
-/* moño */
-.adv-lid::before, .adv-lid::after {
-  content: ""; position: absolute; bottom: 100%; width: 14px; height: 12px;
-  background: var(--ribbon); border: 3px solid var(--ink);
-}
-.adv-lid::before { left: calc(50% - 16px); transform: skewY(20deg); }
-.adv-lid::after  { left: calc(50% + 2px);  transform: skewY(-20deg); }
-.paper-blue  { --paper: var(--blue);  --ribbon: var(--pink);  --paper-pattern: radial-gradient(circle at 25% 30%, var(--blue-light) 0 3px, transparent 3.5px) 0 0 / 14px 14px; }
-.paper-pink  { --paper: var(--pink);  --ribbon: var(--blue-pale); --paper-pattern: radial-gradient(circle at 50% 50%, #fff6 0 2px, transparent 2.5px) 0 0 / 10px 10px; }
-.paper-brown { --paper: var(--coffee); --ribbon: var(--warn); --paper-pattern: repeating-linear-gradient(45deg, transparent 0 6px, rgba(255, 255, 255, .14) 6px 9px); }
 
+/* número: etiqueta de regalo colgando de un hilito */
 .adv-num {
-  position: absolute; left: -14px; bottom: -10px; z-index: 3; min-width: 26px; padding: 4px 4px 3px;
+  position: absolute; left: -10px; bottom: -6px; z-index: 3;
+  transform: rotate(-10deg); transform-origin: 100% 0;
+}
+.adv-num > span {
+  display: block; min-width: 28px; padding: 5px 5px 4px 9px;
   font-family: var(--font-pixel); font-size: 10px; line-height: 1; text-align: center;
   background: var(--cream); color: var(--navy); border: 3px solid var(--ink);
+  clip-path: polygon(6px 0, 100% 0, 100% 100%, 6px 100%, 0 50%);
+  box-shadow: inset 0 -3px 0 #d8c3a5;
 }
-.adv-lock {
-  position: absolute; right: -10px; bottom: -8px; z-index: 3; font-size: 18px; line-height: 1;
-  filter: drop-shadow(2px 2px 0 var(--ink));
+.adv-num::before { /* ojito de la etiqueta */
+  content: ""; position: absolute; left: 5px; top: 50%; width: 4px; height: 4px; margin-top: -2px;
+  background: var(--ink); z-index: 1;
 }
 
-/* bloqueado: envuelto pero apagado */
-.adv-stop.is-locked .adv-gift, .adv-stop.is-expired .adv-gift { filter: grayscale(.55) brightness(.8); }
-.adv-stop.is-expired { opacity: .45; }
+/* bloqueado: colores apagaditos, con candado dibujado en el listón */
+.adv-stop.is-locked .adv-svg, .adv-stop.is-expired .adv-svg { filter: saturate(.55) brightness(.82) drop-shadow(3px 3px 0 rgba(0, 0, 0, .45)); }
+.adv-stop.is-locked .adv-num > span, .adv-stop.is-expired .adv-num > span { background: #c9cfdb; box-shadow: inset 0 -3px 0 #9aa3b5; }
 
 /* hoy: brilla en rosado, salta y suelta corazoncitos */
 .adv-stop.is-today .adv-gift { animation: adv-hop .9s steps(2) infinite; }
@@ -997,7 +988,7 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
   background: radial-gradient(circle, rgba(255, 126, 182, .65), transparent 68%);
   animation: adv-glow 1.4s steps(3) infinite;
 }
-.adv-stop.is-today .adv-num { background: var(--pink); color: var(--ink); }
+.adv-stop.is-today .adv-num > span { background: var(--pink); color: var(--ink); box-shadow: inset 0 -3px 0 var(--pink-dark); }
 .adv-hearts i {
   position: absolute; bottom: 60%; left: 50%; font-style: normal; font-size: 16px; color: var(--pink);
   text-shadow: 1px 1px 0 var(--ink); opacity: 0;
@@ -1008,12 +999,12 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
 
 /* atrasado: se menea para llamar la atención */
 .adv-stop.is-late .adv-gift { animation: adv-wiggle 2.2s steps(2) infinite; }
-.adv-stop.is-late .adv-num { background: var(--latte); }
+.adv-stop.is-late .adv-num > span { background: var(--latte); }
 
 /* abierto: caja destapada con su sorpresa y estrellita */
-.adv-stop.is-opened .adv-lid { transform: translate(14px, -14px) rotate(24deg); }
-.adv-inside { font-size: 24px; line-height: 1; transform: translateY(-6px); filter: drop-shadow(2px 2px 0 var(--ink)); }
-.adv-stop.is-opened .adv-num { background: var(--blue-light); }
+.adv-stop.is-opened .adv-lid { transform: translate(5px, -4px) rotate(28deg); }
+.adv-stop.is-opened .adv-inner { display: inline; }
+.adv-stop.is-opened .adv-num > span { background: var(--blue-pale); }
 .adv-star {
   position: absolute; top: -18px; left: -12px; z-index: 3; font-size: 20px; line-height: 1; color: var(--warn);
   text-shadow: 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink);
@@ -1021,7 +1012,7 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
 
 /* desenvolviendo: la tapa sale volando */
 .adv-stop.is-unwrapping .adv-gift { animation: adv-shake .3s steps(4) 2; }
-.adv-stop.is-unwrapping .adv-lid { transform: translate(24px, -60px) rotate(70deg); opacity: 0; transition: transform .6s steps(6), opacity .6s steps(6); }
+.adv-stop.is-unwrapping .adv-lid { transform: translate(14px, -22px) rotate(80deg); opacity: 0; transition: transform .6s steps(6), opacity .6s steps(6); }
 
 .adv-tag {
   position: absolute; top: -26px; left: 50%; transform: translateX(-50%); z-index: 3;
@@ -1031,9 +1022,9 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
 }
 .adv-tag.is-late { background: var(--latte); font-size: 7px; }
 
-/* regalo final (24): con luces navideñas */
-.adv-stop.is-final .adv-box::after {
-  content: ""; position: absolute; left: -4px; right: -4px; top: -4px; height: 4px;
+/* regalo final (24): un poco más grande y con luces navideñas */
+.adv-stop.is-final .adv-gift { transform: scale(1.12); }
+.adv-stop.is-final::after {
   background: repeating-linear-gradient(90deg, var(--danger) 0 6px, var(--warn) 6px 12px, var(--ok) 12px 18px, var(--pink) 18px 24px);
   animation: adv-lights 1s steps(2) infinite;
 }
@@ -1093,6 +1084,7 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
   100% { transform: rotate(var(--a)) translateY(-160px) rotate(180deg); opacity: 0; }
 }
 @keyframes adv-blink { 50% { opacity: .3; } }
+@keyframes adv-peek { 50% { transform: translate(-50%, -62%); } }
 @keyframes adv-hop { 50% { transform: translateY(-6px); } }
 @keyframes adv-glow { 50% { transform: scale(1.15); opacity: .7; } }
 @keyframes adv-heart { 0% { transform: translate(-50%, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(-50%, -54px); opacity: 0; } }
@@ -1108,7 +1100,7 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
   .adv-world { padding: 20px 24px 0; }
   .adv-count { font-size: 13px; }
   .adv-map { grid-template-columns: repeat(4, 1fr); gap: 56px 20px; padding: 38px 20px 24px; }
-  .adv-stop { --s: 80px; transition-delay: calc(mod(var(--n), 4) * 90ms); }
+  .adv-stop { --s: 96px; transition-delay: calc(mod(var(--n), 4) * 90ms); }
   .adv-ending { font-size: 10px; }
   .adv-ground { margin: 0 -24px; font-size: 32px; }
 }

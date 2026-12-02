@@ -85,7 +85,89 @@ function inSeason(year) {
    Cuadrícula de 24 regalitos. Al deslizar, los regalos van apareciendo
    con animación (uno tras otro).
    ===================================================================== */
-const PAPER = ['blue', 'pink', 'brown'];
+
+/* ---------- regalitos en pixel art (SVG en una cuadrícula de 32×32) ----------
+   Cada regalo combina un papel, un listón, un estampado y una forma.
+   Para cambiar colores, edita GIFT_STYLES. */
+const INK = '#1b1b26';
+const GIFT_STYLES = [
+  // papel, sombra del papel, estampado, listón, sombra del listón, motivo
+  { paper: '#2f6fed', shade: '#1f4fb8', print: '#7fb2ff', ribbon: '#ff7eb6', ribbonDark: '#c2457f', motif: 'heart' },  // azul con corazones
+  { paper: '#ff7eb6', shade: '#d4568f', print: '#ffd6e8', ribbon: '#7fb2ff', ribbonDark: '#2f6fed', motif: 'star' },   // rosa con destellos
+  { paper: '#a8754f', shade: '#6f4e37', print: '#d9b48c', ribbon: '#d1495b', ribbonDark: '#8e2433', motif: 'flake' },  // kraft con copos
+  { paper: '#1c2f57', shade: '#101b36', print: '#e9b949', ribbon: '#e9b949', ribbonDark: '#a87a1c', motif: 'star' },   // galaxia con estrellas
+  { paper: '#f6ecdc', shade: '#d8c3a5', print: '#d1495b', ribbon: '#3fa34d', ribbonDark: '#24692e', motif: 'stripe' }, // bastón de caramelo
+  { paper: '#9cc8ff', shade: '#5f97de', print: '#ffffff', ribbon: '#ffffff', ribbonDark: '#b9cdee', motif: 'flake' },  // azul cielo con nieve
+  { paper: '#ffd6e8', shade: '#f0a3c6', print: '#ff7eb6', ribbon: '#c2457f', ribbonDark: '#7d2550', motif: 'heart' },  // rosa pálido con corazones
+  { paper: '#6f4e37', shade: '#4a3222', print: '#ff7eb6', ribbon: '#7fb2ff', ribbonDark: '#2f6fed', motif: 'heart' },  // café con corazones rosas
+];
+// Formas: caja cuadrada, alta y ancha (x, y, ancho, alto del cuerpo)
+const GIFT_SHAPES = [
+  { x: 5, y: 15, w: 22, h: 16 },
+  { x: 8, y: 12, w: 16, h: 19 },
+  { x: 3, y: 18, w: 26, h: 13 },
+];
+// Motivos del estampado (3×3) y moño (16×6). x = pinta, . = vacío
+const MOTIFS = {
+  heart: ['x.x', 'xxx', '.x.'],
+  star:  ['.x.', 'xxx', '.x.'],
+  flake: ['x.x', '.x.', 'x.x'],
+};
+const BOW = [
+  '.OOO........OOO.',
+  'OrrrO......OrrrO',
+  'OrhrrO....OrrhrO',
+  'OrrrrrOkkOrrrrrO',
+  '.OrrrrOkkOrrrrO.',
+  '..OOOOOkkOOOOO..',
+];
+const px = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+const mapToRects = (rows, ox, oy, colors) => rows.flatMap((row, y) => [...row].map((ch, x) => (colors[ch] ? px(ox + x, oy + y, 1, 1, colors[ch]) : ''))).join('');
+
+function giftSvg(i, { locked }) {
+  const st = GIFT_STYLES[(i * 3) % GIFT_STYLES.length];
+  const b = GIFT_SHAPES[i % GIFT_SHAPES.length];
+  const id = `g${i}`;
+  const lid = { x: b.x - 1, y: b.y - 5, w: b.w + 2, h: 5 };
+  const cx = 16; // centro del listón
+  // Estampado: un motivo cada 6 px, en filas alternadas
+  const pattern = st.motif === 'stripe'
+    ? `<pattern id="${id}p" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 L6 0 M-1 1 L1 -1 M5 7 L7 5" stroke="${st.print}" stroke-width="2" shape-rendering="crispEdges"/></pattern>`
+    : `<pattern id="${id}p" width="8" height="8" patternUnits="userSpaceOnUse">${mapToRects(MOTIFS[st.motif], 1, 1, { x: st.print })}${px(6, 6, 1, 1, st.print)}</pattern>`;
+  const body = [
+    px(b.x - 1, b.y - 1, b.w + 2, b.h + 2, INK),          // contorno
+    px(b.x, b.y, b.w, b.h, st.paper),                     // papel
+    `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="url(#${id}p)"/>`,
+    px(b.x + b.w - 3, b.y, 3, b.h, st.shade),             // sombra lateral
+    px(b.x, b.y + b.h - 2, b.w, 2, st.shade),             // sombra inferior
+    px(b.x, b.y, b.w, 1, st.shade),                       // sombra que deja la tapa
+    px(cx - 2, b.y, 4, b.h, st.ribbon),                   // listón vertical
+    px(cx + 1, b.y, 1, b.h, st.ribbonDark),
+    px(cx - 2, b.y, 1, b.h, '#ffffff55'),                 // brillo del listón
+  ].join('');
+  const lidSvg = [
+    px(lid.x - 1, lid.y - 1, lid.w + 2, lid.h + 2, INK),
+    px(lid.x, lid.y, lid.w, lid.h, st.paper),
+    px(lid.x, lid.y, lid.w, 1, '#ffffff66'),               // brillo de la tapa
+    px(lid.x + lid.w - 3, lid.y, 3, lid.h, st.shade),
+    px(cx - 2, lid.y, 4, lid.h, st.ribbon),
+    px(cx + 1, lid.y, 1, lid.h, st.ribbonDark),
+    mapToRects(BOW, cx - 8, lid.y - 6, { O: INK, r: st.ribbon, h: '#ffffff', k: st.ribbonDark }),
+  ].join('');
+  // Candadito colgando del listón (solo si está bloqueado)
+  const lock = locked ? [
+    px(cx - 2, b.y + 4, 4, 1, INK), px(cx - 3, b.y + 5, 1, 2, INK), px(cx + 2, b.y + 5, 1, 2, INK),
+    px(cx - 4, b.y + 7, 8, 6, INK), px(cx - 3, b.y + 8, 6, 4, '#e9b949'), px(cx - 3, b.y + 8, 6, 1, '#fff3c4'),
+    px(cx - 1, b.y + 9, 2, 2, INK),
+  ].join('') : '';
+  // Interior oscuro: se ve cuando la tapa sale volando
+  const inner = px(b.x, b.y, b.w, 3, st.shade) + px(b.x, b.y, b.w, 1, INK);
+  return `<svg class="adv-svg" viewBox="0 0 32 34" shape-rendering="crispEdges" aria-hidden="true">
+      <defs>${pattern}</defs>
+      <g class="adv-body">${body}${inner.replace(/<rect/g, '<rect class="adv-inner"')}${lock}</g>
+      <g class="adv-lid">${lidSvg}</g>
+    </svg>`;
+}
 
 function premioLabel(p) {
   if (p?.tipo === 'tickets') return `+${Number(p.cantidad) || 0} 🎟️`;
@@ -129,12 +211,11 @@ export async function initAdviento({ toast, audio, openCoupon, onSeason }) {
         return `
           <button type="button" class="adv-stop is-${state}${day === DAYS ? ' is-final' : ''}${seen.has(key) ? ' is-in' : ''}" data-day="${day}" data-key="${key}"
                   style="--n:${i}" aria-label="${escapeHtml(label)}">
-            <span class="adv-gift paper-${PAPER[i % PAPER.length]}">
-              <span class="adv-lid"></span>
-              <span class="adv-box">${inside ? `<span class="adv-inside">${inside}</span>` : ''}</span>
+            <span class="adv-gift">
+              ${giftSvg(i, { locked: state === 'locked' || state === 'expired' })}
+              ${inside ? `<span class="adv-inside">${inside}</span>` : ''}
             </span>
-            <span class="adv-num">${day}</span>
-            ${state === 'locked' || state === 'expired' ? '<span class="adv-lock" aria-hidden="true">🔒</span>' : ''}
+            <span class="adv-num"><span>${day}</span></span>
             ${state === 'opened' ? '<span class="adv-star" aria-hidden="true">★</span>' : ''}
             ${state === 'today' ? '<span class="adv-tag" aria-hidden="true">¡HOY!</span><span class="adv-hearts" aria-hidden="true"><i>♥</i><i>♥</i><i>♥</i></span>' : ''}
             ${state === 'late' ? '<span class="adv-tag is-late" aria-hidden="true">¡ÁBREME!</span>' : ''}
