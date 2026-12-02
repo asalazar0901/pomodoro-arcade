@@ -82,92 +82,13 @@ function inSeason(year) {
 }
 
 /* =====================================================================
-   Árbol de esferas (días 1-20) y regalos bajo el árbol (días 21-24).
-   Al deslizar, las esferas y los regalos aparecen con animación.
+   Edificio de bloques con 24 ventanas. Al deslizar, las ventanas se
+   encienden una tras otra.
    ===================================================================== */
 
-/* ---------- regalitos en pixel art (SVG en una cuadrícula de 32×32) ----------
-   Cada regalo combina un papel, un listón, un estampado y una forma.
-   Para cambiar colores, edita GIFT_STYLES. */
 const INK = '#1b1b26';
-const GIFT_STYLES = [
-  // papel, sombra del papel, estampado, listón, sombra del listón, motivo
-  { paper: '#2f6fed', shade: '#1f4fb8', print: '#7fb2ff', ribbon: '#ff7eb6', ribbonDark: '#c2457f', motif: 'heart' },  // azul con corazones
-  { paper: '#ff7eb6', shade: '#d4568f', print: '#ffd6e8', ribbon: '#7fb2ff', ribbonDark: '#2f6fed', motif: 'star' },   // rosa con destellos
-  { paper: '#a8754f', shade: '#6f4e37', print: '#d9b48c', ribbon: '#d1495b', ribbonDark: '#8e2433', motif: 'flake' },  // kraft con copos
-  { paper: '#1c2f57', shade: '#101b36', print: '#e9b949', ribbon: '#e9b949', ribbonDark: '#a87a1c', motif: 'star' },   // galaxia con estrellas
-  { paper: '#f6ecdc', shade: '#d8c3a5', print: '#d1495b', ribbon: '#3fa34d', ribbonDark: '#24692e', motif: 'stripe' }, // bastón de caramelo
-  { paper: '#9cc8ff', shade: '#5f97de', print: '#ffffff', ribbon: '#ffffff', ribbonDark: '#b9cdee', motif: 'flake' },  // azul cielo con nieve
-  { paper: '#ffd6e8', shade: '#f0a3c6', print: '#ff7eb6', ribbon: '#c2457f', ribbonDark: '#7d2550', motif: 'heart' },  // rosa pálido con corazones
-  { paper: '#6f4e37', shade: '#4a3222', print: '#ff7eb6', ribbon: '#7fb2ff', ribbonDark: '#2f6fed', motif: 'heart' },  // café con corazones rosas
-];
-// Formas: caja cuadrada, alta y ancha (x, y, ancho, alto del cuerpo)
-const GIFT_SHAPES = [
-  { x: 5, y: 15, w: 22, h: 16 },
-  { x: 8, y: 12, w: 16, h: 19 },
-  { x: 3, y: 18, w: 26, h: 13 },
-];
-// Motivos del estampado (3×3) y moño (16×6). x = pinta, . = vacío
-const MOTIFS = {
-  heart: ['x.x', 'xxx', '.x.'],
-  star:  ['.x.', 'xxx', '.x.'],
-  flake: ['x.x', '.x.', 'x.x'],
-};
-const BOW = [
-  '.OOO........OOO.',
-  'OrrrO......OrrrO',
-  'OrhrrO....OrrhrO',
-  'OrrrrrOkkOrrrrrO',
-  '.OrrrrOkkOrrrrO.',
-  '..OOOOOkkOOOOO..',
-];
-const px = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+const px = (x, y, w, h, fill, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${extra}/>`;
 const mapToRects = (rows, ox, oy, colors) => rows.flatMap((row, y) => [...row].map((ch, x) => (colors[ch] ? px(ox + x, oy + y, 1, 1, colors[ch]) : ''))).join('');
-
-function giftSvg(i, { locked }) {
-  const st = GIFT_STYLES[(i * 3) % GIFT_STYLES.length];
-  const b = GIFT_SHAPES[i % GIFT_SHAPES.length];
-  const id = `g${i}`;
-  const lid = { x: b.x - 1, y: b.y - 5, w: b.w + 2, h: 5 };
-  const cx = 16; // centro del listón
-  // Estampado: un motivo cada 6 px, en filas alternadas
-  const pattern = st.motif === 'stripe'
-    ? `<pattern id="${id}p" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 L6 0 M-1 1 L1 -1 M5 7 L7 5" stroke="${st.print}" stroke-width="2" shape-rendering="crispEdges"/></pattern>`
-    : `<pattern id="${id}p" width="8" height="8" patternUnits="userSpaceOnUse">${mapToRects(MOTIFS[st.motif], 1, 1, { x: st.print })}${px(6, 6, 1, 1, st.print)}</pattern>`;
-  const body = [
-    px(b.x - 1, b.y - 1, b.w + 2, b.h + 2, INK),          // contorno
-    px(b.x, b.y, b.w, b.h, st.paper),                     // papel
-    `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="url(#${id}p)"/>`,
-    px(b.x + b.w - 3, b.y, 3, b.h, st.shade),             // sombra lateral
-    px(b.x, b.y + b.h - 2, b.w, 2, st.shade),             // sombra inferior
-    px(b.x, b.y, b.w, 1, st.shade),                       // sombra que deja la tapa
-    px(cx - 2, b.y, 4, b.h, st.ribbon),                   // listón vertical
-    px(cx + 1, b.y, 1, b.h, st.ribbonDark),
-    px(cx - 2, b.y, 1, b.h, '#ffffff55'),                 // brillo del listón
-  ].join('');
-  const lidSvg = [
-    px(lid.x - 1, lid.y - 1, lid.w + 2, lid.h + 2, INK),
-    px(lid.x, lid.y, lid.w, lid.h, st.paper),
-    px(lid.x, lid.y, lid.w, 1, '#ffffff66'),               // brillo de la tapa
-    px(lid.x + lid.w - 3, lid.y, 3, lid.h, st.shade),
-    px(cx - 2, lid.y, 4, lid.h, st.ribbon),
-    px(cx + 1, lid.y, 1, lid.h, st.ribbonDark),
-    mapToRects(BOW, cx - 8, lid.y - 6, { O: INK, r: st.ribbon, h: '#ffffff', k: st.ribbonDark }),
-  ].join('');
-  // Candadito colgando del listón (solo si está bloqueado)
-  const lock = locked ? [
-    px(cx - 2, b.y + 4, 4, 1, INK), px(cx - 3, b.y + 5, 1, 2, INK), px(cx + 2, b.y + 5, 1, 2, INK),
-    px(cx - 4, b.y + 7, 8, 6, INK), px(cx - 3, b.y + 8, 6, 4, '#e9b949'), px(cx - 3, b.y + 8, 6, 1, '#fff3c4'),
-    px(cx - 1, b.y + 9, 2, 2, INK),
-  ].join('') : '';
-  // Interior oscuro: se ve cuando la tapa sale volando
-  const inner = px(b.x, b.y, b.w, 3, st.shade) + px(b.x, b.y, b.w, 1, INK);
-  return `<svg class="adv-svg" viewBox="0 0 32 34" shape-rendering="crispEdges" aria-hidden="true">
-      <defs>${pattern}</defs>
-      <g class="adv-body">${body}${inner.replace(/<rect/g, '<rect class="adv-inner"')}${lock}</g>
-      <g class="adv-lid">${lidSvg}</g>
-    </svg>`;
-}
 
 function premioLabel(p) {
   if (p?.tipo === 'tickets') return `+${Number(p.cantidad) || 0} 🎟️`;
@@ -176,158 +97,127 @@ function premioLabel(p) {
 }
 
 
-/* ---------- árbol de esferas ----------
-   Los días 1 a 20 son esferas colgadas del pino; del 21 al 24, regalos
-   debajo del árbol. El árbol se dibuja en una cuadrícula de 64×80. */
-const ORB_DAYS = 20;
-// El árbol se dibuja en una cuadrícula de 96×120. Pisos: [arriba, abajo, medio ancho máximo]
-const TREE_W = 96, TREE_H = 120, TREE_CX = 48;
-const TIERS = [[10, 30, 11], [22, 45, 18], [35, 60, 25], [48, 75, 32], [62, 90, 38], [76, 104, 45]];
-// Esferas por piso (1+2+3+4+4+6 = 20), repartidas con espacio parejo para que no choquen
-const ORB_ROWS = [1, 2, 3, 4, 4, 6];
-const ORB_SPOTS = ORB_ROWS.flatMap((count, t) => {
-  const [top, bottom, max] = TIERS[t];
-  const y = bottom - 5;
-  const hw = (max * (y - top)) / (bottom - top) - 3; // margen para que no se salgan del borde
-  return Array.from({ length: count }, (_, k) => {
-    const x = count === 1 ? TREE_CX : TREE_CX - hw + (2 * hw * k) / (count - 1);
-    return [x, y + (k % 2 ? 2 : -1)]; // pequeño zigzag para que se vea natural
-  });
-});
-// Qué día cuelga en cada lugar (de arriba hacia abajo, de izquierda a derecha)
-const ORB_ORDER = [1, 7, 14, 3, 18, 10, 5, 20, 12, 2, 16, 8, 19, 4, 11, 15, 6, 13, 9, 17];
-const ORB_COLORS = [
-  { fill: '#2f6fed', shade: '#1f4fb8', band: '#7fb2ff' },
-  { fill: '#ff7eb6', shade: '#c2457f', band: '#ffd6e8' },
-  { fill: '#e9b949', shade: '#a87a1c', band: '#fff3c4' },
-  { fill: '#d1495b', shade: '#8e2433', band: '#ffb3bd' },
-  { fill: '#7fb2ff', shade: '#2f6fed', band: '#ffffff' },
-  { fill: '#c2457f', shade: '#7d2550', band: '#ff7eb6' },
+/* ---------- edificio de bloques de juguete ----------
+   Un edificio de 6 pisos hecho de bloques con botoncitos, con 4 ventanas
+   por piso: una ventana por día (24). Se dibuja en una cuadrícula de 96×166.
+   Las ventanas bloqueadas tienen la cortina cerrada; la de hoy brilla;
+   al abrirla se corren las cortinas y se prende la luz. */
+const B_W = 96, B_H = 166;
+const B_X = 10, B_RIGHT = 86;               // paredes
+const FLOOR_TOP = 26, FLOOR_H = 18, FLOORS = 6;
+const WIN_W = 13, WIN_H = 12;
+// Color de los bloques de cada piso (de arriba hacia abajo)
+const FLOOR_COLORS = [
+  { base: '#2f6fed', lit: '#5b8ff5', shade: '#1f4fb8', line: '#2456c7' }, // azul
+  { base: '#ff7eb6', lit: '#ffa3cb', shade: '#d4568f', line: '#e865a0' }, // rosa
+  { base: '#a8754f', lit: '#c89466', shade: '#7a5236', line: '#8e6140' }, // café
+  { base: '#7fb2ff', lit: '#a6caff', shade: '#4f86d6', line: '#6a9ff0' }, // azul cielo
+  { base: '#c2457f', lit: '#d96a9c', shade: '#8e2f5c', line: '#a83a6c' }, // frambuesa
+  { base: '#6f4e37', lit: '#8c6849', shade: '#4a3222', line: '#5d412d' }, // chocolate
 ];
+// Posición de cada ventana (x, y en la cuadrícula) — día 1 arriba a la izquierda
+const WINDOWS = Array.from({ length: DAYS }, (_, i) => {
+  const floor = Math.floor(i / 4), col = i % 4;
+  const gap = (B_RIGHT - B_X - 4 * WIN_W) / 5;
+  return { x: B_X + gap + col * (WIN_W + gap), y: FLOOR_TOP + floor * FLOOR_H + 3, floor };
+});
 
-function treeSvg() {
-  const C = { out: INK, dark: '#14472a', core: '#1f6a37', mid: '#2f8a43', light: '#4fae5c', hi: '#8fd27a', snow: '#ffffff', snow2: '#dbe9ff' };
-  const halfAt = ([top, bottom, max], y) => Math.round(2 + ((max - 2) * (y - top)) / (bottom - top));
+/** Fila de botoncitos (studs) de un bloque de juguete. */
+function studs(x0, x1, y, color, lit, shade) {
   let out = '';
-  // tronco con veta
-  out += px(41, 102, 14, 14, INK) + px(42, 103, 12, 12, '#6f4e37') + px(42, 103, 3, 12, '#a8754f') + px(50, 103, 4, 12, '#4a3222') + px(46, 106, 1, 6, '#4a3222');
+  for (let x = x0 + 1; x + 3 <= x1; x += 5) out += px(x - 1, y - 1, 5, 3, INK) + px(x, y, 3, 2, color) + px(x, y, 1, 2, lit) + px(x + 2, y, 1, 2, shade);
+  return out;
+}
 
-  // pisos de abajo hacia arriba, para que cada piso de arriba quede encima del de abajo
-  for (let t = TIERS.length - 1; t >= 0; t--) {
-    const tier = TIERS[t];
-    const [top, bottom] = tier;
-    for (let y = top; y <= bottom; y++) {
-      let hw = halfAt(tier, y);
-      const x0 = TREE_CX - hw;
-      const w = hw * 2;
-      // contorno
-      out += px(x0 - 1, y, w + 2, 1, C.out);
-      // volumen: luz a la izquierda, sombra a la derecha, con tramado de 16 bits en los cambios
-      const a = Math.round(w * 0.22), b = Math.round(w * 0.42), c = Math.round(w * 0.7), d = Math.round(w * 0.86);
-      out += px(x0, y, w, 1, C.mid);
-      out += px(x0, y, a, 1, C.light);
-      if (y % 2) out += px(x0 + a, y, 1, 1, C.light);
-      out += px(x0 + c, y, w - c, 1, C.core);
-      if (y % 2 === 0) out += px(x0 + c - 1, y, 1, 1, C.core);
-      out += px(x0 + d, y, w - d, 1, C.dark);
-      if (w > 6 && (y - top) % 4 === 1) out += px(x0 + 1, y, 1, 1, C.hi);
-      // agujas: textura de ramitas en diagonal
-      if (w > 8 && (y + t) % 3 === 0) out += px(x0 + b + ((y * 5) % Math.max(1, c - b)), y, 2, 1, C.core);
+function buildingSvg() {
+  let out = '';
+  const bw = B_RIGHT - B_X;
+  // sombra del edificio
+  out += px(B_RIGHT + 1, FLOOR_TOP, 3, FLOORS * FLOOR_H + 22, 'rgba(0,0,0,.25)');
+
+  // --- techo: placa con botoncitos, nieve, chimenea y letrero de corazón ---
+  out += px(B_X + 52, 6, 10, 14, INK) + px(B_X + 53, 7, 8, 13, '#a8754f') + px(B_X + 53, 7, 2, 13, '#c89466') + px(B_X + 58, 7, 3, 13, '#7a5236');
+  out += px(B_X + 51, 4, 12, 4, INK) + px(B_X + 52, 5, 10, 2, '#ffffff');
+  const heart = ['.xx.xx.', 'xxxxxxx', 'xxxxxxx', '.xxxxx.', '..xxx..', '...x...'];
+  out += `<g class="adv-neon">${mapToRects(heart, B_X + 12, 9, { x: '#ff7eb6' })}</g>` + px(B_X + 15, 15, 1, 6, INK);
+  out += studs(B_X + 2, B_RIGHT - 2, 21, '#1c2f57', '#2f6fed', '#101b36');
+  out += px(B_X - 3, 22, bw + 6, 5, INK) + px(B_X - 2, 23, bw + 4, 3, '#1c2f57') + px(B_X - 2, 23, bw + 4, 1, '#2f6fed');
+  // nieve sobre el techo
+  for (let x = B_X - 2; x < B_RIGHT + 2; x++) out += px(x, 22 - ((x * 7) % 3 === 0 ? 1 : 0), 1, 1, '#ffffff');
+
+  // --- pisos de bloques ---
+  for (let f = 0; f < FLOORS; f++) {
+    const c = FLOOR_COLORS[f];
+    const y0 = FLOOR_TOP + f * FLOOR_H;
+    out += px(B_X - 1, y0, bw + 2, FLOOR_H, INK) + px(B_X, y0, bw, FLOOR_H - 1, c.base);
+    // ladrillos: hileras de 3 px con juntas escalonadas
+    for (let r = 0; r * 3 < FLOOR_H - 1; r++) {
+      const y = y0 + r * 3;
+      out += px(B_X, y + 2, bw, 1, c.line);
+      for (let x = B_X + ((r % 2) ? 4 : 0); x < B_RIGHT; x += 8) out += px(x, y, 1, 2, c.line);
     }
-    // puntas de las ramas que caen en el borde de abajo (festón)
-    const hwB = halfAt(tier, bottom);
-    for (let x = TREE_CX - hwB; x < TREE_CX + hwB; x += 4) {
-      const lit = x < TREE_CX - hwB * 0.4;
-      out += px(x - 1, bottom + 1, 4, 1, C.out) + px(x, bottom + 1, 2, 1, lit ? C.light : x > TREE_CX + hwB * 0.4 ? C.dark : C.mid);
-      out += px(x, bottom + 2, 2, 1, C.out);
-      // nieve en las puntas
-      if ((x + t) % 8 < 4) out += px(x, bottom, 2, 1, x < TREE_CX ? C.snow : C.snow2);
-    }
-    // sombra que deja este piso sobre el de abajo
-    if (t < TIERS.length - 1) {
-      const lower = TIERS[t + 1];
-      for (let k = 3; k <= 4; k++) {
-        const y = bottom + k;
-        const hl = halfAt(lower, y);
-        const hs = Math.min(hwB, hl - 1);
-        out += `<rect x="${TREE_CX - hs}" y="${y}" width="${hs * 2}" height="1" fill="#0b2e1a" opacity="${k === 3 ? 0.55 : 0.3}"/>`;
-      }
-    }
-    // nieve sobre el lado iluminado
-    for (let y = top + 2; y < bottom - 1; y += 3) out += px(TREE_CX - halfAt(tier, y), y, 2, 1, C.snow);
+    out += px(B_X, y0, 2, FLOOR_H - 1, c.lit) + px(B_RIGHT - 3, y0, 3, FLOOR_H - 1, c.shade);
+    // cornisa entre pisos con botoncitos a los lados
+    out += px(B_X - 2, y0 + FLOOR_H - 1, bw + 4, 2, INK) + px(B_X - 1, y0 + FLOOR_H - 1, bw + 2, 1, '#f6ecdc');
+    out += px(B_X - 3, y0 + 4, 2, 3, INK) + px(B_X - 2, y0 + 5, 1, 1, c.lit) + px(B_RIGHT + 1, y0 + 4, 2, 3, INK) + px(B_RIGHT + 1, y0 + 5, 1, 1, c.shade);
   }
 
-  // guirnalda dorada que cruza cada piso
-  const tinsel = ['#e9b949', '#fff3c4', '#e9b949', '#ff7eb6'];
-  TIERS.forEach((tier, t) => {
-    if (t === 0) return;
-    const [top, bottom] = tier;
-    const y0 = top + Math.round((bottom - top) * 0.35);
-    const y1 = top + Math.round((bottom - top) * 0.62);
-    const h0 = halfAt(tier, y0) - 1;
-    const h1 = halfAt(tier, y1) - 1;
-    const x0 = TREE_CX - h0, x1 = TREE_CX + h1;
-    const steps = Math.round((x1 - x0) / 2);
-    for (let k = 0; k <= steps; k++) {
-      const u = k / steps;
-      const x = Math.round(x0 + (x1 - x0) * u);
-      const y = Math.round(y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * 3);
-      out += px(x, y, 2, 1, tinsel[(k + t) % tinsel.length]);
-    }
+  // --- planta baja: puerta con corona, lámparas y escalón ---
+  const gy = FLOOR_TOP + FLOORS * FLOOR_H + 1;
+  out += px(B_X - 1, gy, bw + 2, 22, INK) + px(B_X, gy, bw, 21, '#f6ecdc');
+  for (let x = B_X; x < B_RIGHT; x += 6) out += px(x, gy, 1, 21, '#e5d6bd');
+  out += px(B_X, gy, bw, 2, '#d8c3a5');
+  const dx = 40, dw = 16;
+  out += px(dx - 2, gy + 3, dw + 4, 18, INK) + px(dx, gy + 4, dw, 17, '#d1495b') + px(dx, gy + 4, 2, 17, '#e86b7b') + px(dx + dw - 3, gy + 4, 3, 17, '#8e2433');
+  out += px(dx + dw / 2, gy + 4, 1, 17, INK) + px(dx + 5, gy + 12, 1, 2, '#e9b949') + px(dx + dw - 6, gy + 12, 1, 2, '#e9b949');
+  // corona navideña en la puerta
+  const wreath = ['..ggg..', '.g.r.g.', 'g.....g', 'g.....g', '.g...g.', '..grg..'];
+  out += mapToRects(wreath, dx + 1, gy + 5, { g: '#2f8a43', r: '#e94b5b' }) + mapToRects(wreath, dx + dw - 8, gy + 5, { g: '#2f8a43', r: '#e94b5b' });
+  // ventanitas de la planta baja (decorativas, con luz)
+  [[B_X + 6, 'a'], [B_X + 20, 'b'], [B_RIGHT - 32, 'c'], [B_RIGHT - 18, 'd']].forEach(([x]) => {
+    out += px(x - 1, gy + 6, 13, 10, INK) + px(x, gy + 7, 11, 8, '#ffcf7a', ' class="adv-win"') + px(x + 5, gy + 7, 1, 8, INK) + px(x, gy + 10, 11, 1, INK);
   });
+  out += px(dx - 6, gy + 21, dw + 12, 2, INK) + px(dx - 5, gy + 21, dw + 10, 1, '#c9cfdb');
+  // placa verde de la base
+  out += px(0, gy + 22, B_W, 6, INK) + px(1, gy + 23, B_W - 2, 4, '#3fa34d') + px(1, gy + 23, B_W - 2, 1, '#6cc477');
+  for (let x = 2; x < B_W - 3; x += 5) out += px(x, gy + 21, 3, 2, '#3fa34d') + px(x, gy + 21, 1, 1, '#6cc477');
 
-  // lucecitas que parpadean, repartidas por los pisos
-  const lc = ['#ff7eb6', '#e9b949', '#7fb2ff', '#ffffff'];
+  // --- luces navideñas en zigzag por las orillas del edificio ---
+  const lc = ['#e94b5b', '#e9b949', '#3fa34d', '#7fb2ff', '#ff7eb6'];
   let n = 0;
-  TIERS.forEach((tier, t) => {
-    const [top, bottom] = tier;
-    for (let y = top + 4; y < bottom - 2; y += 5) {
-      const hw = halfAt(tier, y) - 2;
-      for (let x = TREE_CX - hw + ((y * 3 + t) % 5); x < TREE_CX + hw; x += 9) {
-        out += `<rect class="adv-light" style="--d:${(n % 4) * 0.35}s" x="${x}" y="${y}" width="1" height="1" fill="${lc[n % 4]}"/>`;
-        n++;
-      }
+  for (let x = B_X - 2; x <= B_RIGHT + 2; x += 3) {
+    const y = 27 + ((n % 2) ? 1 : 0);
+    out += `<rect class="adv-light" style="--d:${(n % 3) * 0.4}s" x="${x}" y="${y}" width="1" height="2" fill="${lc[n % lc.length]}"/>`;
+    n++;
+  }
+  for (let y = 30; y < gy; y += 4) {
+    for (const x of [B_X - 2, B_RIGHT + 1]) {
+      out += `<rect class="adv-light" style="--d:${(n % 3) * 0.4}s" x="${x}" y="${y}" width="1" height="1" fill="${lc[n % lc.length]}"/>`;
+      n++;
     }
-  });
-
-  // estrella de la punta con brillo
-  const star = [
-    '....x....',
-    '...xyx...',
-    '...xyx...',
-    'xxxxyyxxx',
-    '.xyyyyyx.',
-    '..xyyyx..',
-    '..xyxyx..',
-    '.xx...xx.',
-  ];
-  out += `<circle class="adv-halo" cx="${TREE_CX}" cy="6" r="9" fill="url(#adv-star-glow)"/>`;
-  out += `<g class="adv-topstar">${mapToRects(star, TREE_CX - 4, 1, { x: '#e9b949', y: '#fff3c4' })}</g>`;
-  return `<svg class="adv-tree" viewBox="0 0 ${TREE_W} ${TREE_H}" shape-rendering="crispEdges" aria-hidden="true">
-      <defs><radialGradient id="adv-star-glow"><stop offset="0" stop-color="#fff3c4" stop-opacity=".8"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient></defs>
-      ${out}</svg>`;
+  }
+  // humo de la chimenea
+  out += `<g class="adv-smoke" shape-rendering="auto"><circle cx="${B_X + 57}" cy="2" r="2" fill="#dbe9ff"/><circle cx="${B_X + 60}" cy="-2" r="1.6" fill="#dbe9ff"/></g>`;
+  return `<svg class="adv-building" viewBox="0 0 ${B_W} ${B_H}" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
 }
 
-function orbSvg(i, { locked }) {
-  const c = locked ? { fill: '#8a93a6', shade: '#5d6577', band: '#c9cfdb' } : ORB_COLORS[i % ORB_COLORS.length];
-  const half = [2, 4, 5, 5, 6, 6, 6, 6, 6, 5, 5, 4, 2];
-  let out = px(6, 0, 2, 1, INK) + px(5, 1, 4, 3, INK) + px(6, 2, 2, 1, '#e9b949'); // gancho y tapita
-  half.forEach((hw, r) => {
-    const y = 3 + r;
-    out += px(7 - hw - 1, y, hw * 2 + 2, 1, INK);
-  });
-  out += px(7 - 2, 2, 4, 1, INK) + px(7 - 2, 3 + 13, 4, 1, INK);
-  half.forEach((hw, r) => {
-    const y = 3 + r;
-    out += px(7 - hw, y, hw * 2, 1, c.fill);
-    out += px(7 + hw - 2, y, 2, 1, c.shade);
-    if (r === 6 || r === 7) out += px(7 - hw, y, hw * 2, 1, c.band);
-  });
-  out += px(3, 5, 2, 2, '#ffffff') + px(5, 4, 1, 1, '#ffffff');
-  if (locked) out += px(9, 11, 5, 1, INK) + px(9, 11, 1, 2, INK) + px(13, 11, 1, 2, INK) + px(8, 13, 7, 5, INK) + px(9, 14, 5, 3, '#e9b949') + px(11, 15, 1, 1, INK);
-  return `<svg class="adv-orb-svg" viewBox="0 0 15 18" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
+/** Ventana de un día: marco blanco, vidrio y cortinitas. */
+function windowSvg(state) {
+  const glass = { locked: '#1c2f57', expired: '#1c2f57', today: '#ffe27a', late: '#ffcf7a', opened: '#ffcf7a' }[state];
+  const closed = state === 'locked' || state === 'expired';
+  let out = px(0, 0, WIN_W, WIN_H, INK) + px(1, 1, WIN_W - 2, WIN_H - 2, '#f6ecdc');
+  out += px(2, 2, WIN_W - 4, WIN_H - 5, glass, closed ? '' : ' class="adv-glass"');
+  if (!closed) out += px(2, 2, WIN_W - 4, 2, '#fff3c4');
+  // cortinas: cerradas cubren el vidrio; abiertas quedan recogidas a los lados
+  const cw = closed ? 4 : 2;
+  out += `<g class="adv-curtain adv-curtain-l">${px(2, 2, cw, WIN_H - 5, '#ff7eb6')}${px(2 + cw - 1, 2, 1, WIN_H - 5, '#c2457f')}</g>`;
+  out += `<g class="adv-curtain adv-curtain-r">${px(WIN_W - 2 - cw, 2, cw, WIN_H - 5, '#ff7eb6')}${px(WIN_W - 2 - cw, 2, 1, WIN_H - 5, '#c2457f')}</g>`;
+  out += px(2, 2, WIN_W - 4, 1, '#c2457f'); // barra de la cortina
+  // repisa con nieve
+  out += px(0, WIN_H - 3, WIN_W, 3, INK) + px(1, WIN_H - 2, WIN_W - 2, 1, '#ffffff');
+  if (closed) out += px(5, 3, 3, 1, INK) + px(5, 3, 1, 3, INK) + px(7, 3, 1, 3, INK) + px(4, 5, 5, 4, INK) + px(5, 6, 3, 2, '#e9b949') + px(6, 6, 1, 1, INK);
+  return `<svg class="adv-win-svg" viewBox="0 0 ${WIN_W} ${WIN_H}" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
 }
-
 
 /* ---------- fondo: ciudad de arena navideña en pixel art ----------
    Cuadrícula de 160×110. Capas: acantilados lejanos, torres y murallas
@@ -471,53 +361,25 @@ export async function initAdviento({ toast, audio, openCoupon, onSeason }) {
       opened: `Día ${day}, abierto: ${info.titulo || ''}`,
       expired: `Día ${day}, ya cerró`,
     }[state]);
-    const extras = (state) => `
-      ${state === 'today' ? '<span class="adv-tag" aria-hidden="true">¡HOY!</span><span class="adv-hearts" aria-hidden="true"><i>♥</i><i>♥</i><i>♥</i></span>' : ''}
-      ${state === 'late' ? '<span class="adv-tag is-late" aria-hidden="true">¡ÁBREME!</span>' : ''}`;
-
-    // Esferas del árbol (días 1 a 20)
-    const orbs = ORB_SPOTS.map(([x, y], slot) => {
-      const day = ORB_ORDER[slot];
-      const i = day - 1;
+    // Ventanas del edificio (una por día)
+    const windows = WINDOWS.map(({ x, y }, i) => {
+      const day = i + 1;
       const state = states[i];
       const info = byDay.get(day) || {};
-      const locked = state === 'locked' || state === 'expired';
-      const key = `o${day}`;
-      const shards = Array.from({ length: 8 }, (_, k) => `<i style="--k:${k}"></i>`).join('');
+      const key = `w${day}`;
+      const sparks = Array.from({ length: 8 }, (_, k) => `<i style="--k:${k}"></i>`).join('');
       return `
-        <button type="button" class="adv-stop adv-orb is-${state}${seen.has(key) ? ' is-in' : ''}" data-day="${day}" data-key="${key}"
-                style="left:${(x / TREE_W) * 100}%;top:${(y / TREE_H) * 100}%;--n:${slot};--c:${(ORB_COLORS[i % ORB_COLORS.length]).fill}" aria-label="${escapeHtml(labelOf(state, day, info))}">
-          ${state === 'opened'
-            ? `<span class="adv-bubble" aria-hidden="true">${escapeHtml(info.emoji || '⭐')}</span>`
-            : `${orbSvg(i, { locked })}<span class="adv-orb-num" aria-hidden="true">${day}</span>`}
-          <span class="adv-shards" aria-hidden="true">${shards}</span>
+        <button type="button" class="adv-stop adv-window is-${state}${seen.has(key) ? ' is-in' : ''}" data-day="${day}" data-key="${key}"
+                style="left:${(x / B_W) * 100}%;top:${(y / B_H) * 100}%;--n:${i}" aria-label="${escapeHtml(labelOf(state, day, info))}">
+          ${windowSvg(state)}
+          ${state === 'opened' ? `<span class="adv-win-emoji" aria-hidden="true">${escapeHtml(info.emoji || '⭐')}</span>` : ''}
           ${state === 'today' ? '<span class="adv-hearts" aria-hidden="true"><i>♥</i><i>♥</i><i>♥</i></span>' : ''}
+          <span class="adv-plaque" aria-hidden="true">${day}</span>
+          <span class="adv-shards" aria-hidden="true">${sparks}</span>
         </button>`;
     }).join('');
 
-    // Regalos debajo del árbol (días 21 a 24)
-    const gifts = states.slice(ORB_DAYS).map((state, k) => {
-      const i = ORB_DAYS + k;
-      const day = i + 1;
-      const info = byDay.get(day) || {};
-      const inside = state === 'opened' ? escapeHtml(info.emoji || '⭐') : '';
-      const key = `l${day}`;
-      return `
-        <button type="button" class="adv-stop adv-present is-${state}${day === DAYS ? ' is-final' : ''}${seen.has(key) ? ' is-in' : ''}" data-day="${day}" data-key="${key}"
-                style="--n:${k}" aria-label="${escapeHtml(labelOf(state, day, info))}">
-          <span class="adv-gift">
-            ${giftSvg(i, { locked: state === 'locked' || state === 'expired' })}
-            ${inside ? `<span class="adv-inside">${inside}</span>` : ''}
-          </span>
-          <span class="adv-num"><span>${day}</span></span>
-          ${state === 'opened' ? '<span class="adv-star" aria-hidden="true">★</span>' : ''}
-          ${extras(state)}
-        </button>`;
-    }).join('');
-
-    root.innerHTML = `
-      <div class="adv-tree-wrap">${treeSvg()}${orbs}</div>
-      <div class="adv-presents">${gifts}</div>`;
+    root.innerHTML = `<div class="adv-tower">${buildingSvg()}${windows}</div>`;
 
     // Puntito en la pestaña cuando hay algo por abrir
     $('#adviento-dot').hidden = pending === 0;

@@ -942,118 +942,86 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
 }
 .adv-progress { font-size: 19px; color: var(--pink-pale); margin: 0 0 4px; }
 
-/* --- árbol de esferas + regalos debajo --- */
-.adv-map { position: relative; z-index: 2; padding: 8px 0 10px; }
-.adv-tree-wrap { position: relative; width: 90%; max-width: 460px; margin: 0 auto; aspect-ratio: 96 / 120; }
-.adv-tree { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(4px 4px 0 rgba(0, 0, 0, .35)); }
+/* --- edificio de bloques con 24 ventanas --- */
+.adv-map { position: relative; z-index: 2; padding: 8px 0 14px; }
 .adv-light { animation: adv-blink 1.4s steps(2) infinite; animation-delay: var(--d); }
-.adv-topstar { animation: adv-starglow 1.6s steps(2) infinite; }
-@keyframes adv-starglow { 50% { filter: brightness(1.35) drop-shadow(0 0 2px #fff3c4); } }
+.adv-tower { position: relative; width: 92%; max-width: 440px; margin: 0 auto; aspect-ratio: 96 / 166; }
+.adv-building { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(5px 5px 0 rgba(0, 0, 0, .3)); }
+.adv-neon { animation: adv-neon 2s steps(2) infinite; }
+@keyframes adv-neon { 50% { filter: brightness(1.5) drop-shadow(0 0 2px #ff7eb6); } 75% { opacity: .55; } }
+.adv-smoke { animation: adv-smoke 3s steps(6) infinite; }
+@keyframes adv-smoke { 0% { transform: translateY(4px); opacity: 0; } 30% { opacity: .9; } 100% { transform: translateY(-8px); opacity: 0; } }
 
-.adv-presents {
-  position: relative; display: flex; justify-content: center; align-items: flex-end; gap: 6px;
-  margin: calc(min(100%, 460px) * -.1) auto 22px; max-width: 460px; padding: 0 4px;
-}
-.adv-presents .adv-stop { --s: 70px; }
-
+/* cada ventana es un botón encima del dibujo */
 .adv-stop {
-  --s: 80px;
-  position: relative; justify-self: center;
-  width: var(--s); height: var(--s);
-  padding: 0; border: 0; background: none;
-  /* entrada al deslizar: cada regalo cae y rebota, uno tras otro */
-  opacity: 0; transform: translateY(-30px) scale(.4) rotate(-8deg);
-  transition: transform .5s steps(5), opacity .2s steps(2);
-  transition-delay: calc(mod(var(--n), 3) * 90ms);
+  position: absolute; width: calc(13 / 96 * 100%); aspect-ratio: 13 / 12; padding: 0; border: 0; background: none; z-index: 3;
+  /* entrada al deslizar: se encienden una tras otra */
+  opacity: 0; transform: scale(.6);
+  transition: transform .35s steps(4), opacity .25s steps(3);
+  transition-delay: calc(mod(var(--n), 4) * 70ms);
 }
 .adv-stop.is-in { opacity: 1; transform: none; }
-.adv-stop:active .adv-gift { transform: translate(2px, 2px); }
-/* sombrita de nieve bajo cada regalo */
-.adv-stop::after {
-  content: ""; position: absolute; left: 8%; right: 8%; bottom: -5px; height: 8px; z-index: -1;
-  background: rgba(219, 233, 255, .35); border-radius: 50%;
+.adv-stop:active { transform: translate(1px, 1px); }
+.adv-win-svg { display: block; width: 100%; height: 100%; }
+.adv-curtain { transition: transform .5s steps(5); }
+
+/* placa con el número del día, abajo de la ventana */
+.adv-plaque {
+  position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); z-index: 2;
+  min-width: 20px; padding: 2px 3px 1px; font-family: var(--font-pixel); font-size: clamp(6px, 1.9vw, 9px); line-height: 1;
+  background: var(--cream); color: var(--navy); border: 2px solid var(--ink); white-space: nowrap;
 }
 
-.adv-gift { position: absolute; inset: 0; display: block; }
-.adv-svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, .45)); }
-.adv-lid { transform-box: fill-box; transform-origin: 80% 100%; transition: transform .5s steps(5), opacity .5s steps(5); }
-.adv-inner { display: none; }
-.adv-inside {
-  position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%);
-  font-size: calc(var(--s) * .36); line-height: 1; filter: drop-shadow(2px 2px 0 var(--ink));
-  animation: adv-peek 2.4s steps(2) infinite;
-}
+/* bloqueada: cortina rosa cerrada y candado */
+.adv-stop.is-locked .adv-plaque, .adv-stop.is-expired .adv-plaque { background: #c9cfdb; }
+.adv-stop.is-expired { filter: grayscale(.8); }
 
-/* número: etiqueta de regalo colgando de un hilito */
-.adv-num {
-  position: absolute; left: -10px; bottom: -6px; z-index: 3;
-  transform: rotate(-10deg); transform-origin: 100% 0;
-}
-.adv-num > span {
-  display: block; min-width: 28px; padding: 5px 5px 4px 9px;
-  font-family: var(--font-pixel); font-size: 10px; line-height: 1; text-align: center;
-  background: var(--cream); color: var(--navy); border: 3px solid var(--ink);
-  clip-path: polygon(6px 0, 100% 0, 100% 100%, 6px 100%, 0 50%);
-  box-shadow: inset 0 -3px 0 #d8c3a5;
-}
-.adv-num::before { /* ojito de la etiqueta */
-  content: ""; position: absolute; left: 5px; top: 50%; width: 4px; height: 4px; margin-top: -2px;
-  background: var(--ink); z-index: 1;
-}
-
-/* bloqueado: colores apagaditos, con candado dibujado en el listón */
-.adv-stop.is-locked .adv-svg, .adv-stop.is-expired .adv-svg { filter: saturate(.55) brightness(.82) drop-shadow(3px 3px 0 rgba(0, 0, 0, .45)); }
-.adv-stop.is-locked .adv-num > span, .adv-stop.is-expired .adv-num > span { background: #c9cfdb; box-shadow: inset 0 -3px 0 #9aa3b5; }
-
-/* hoy: brilla en rosado, salta y suelta corazoncitos */
-.adv-stop.is-today .adv-gift { animation: adv-hop .9s steps(2) infinite; }
+/* hoy: la ventana brilla y parpadea, y salen corazones */
 .adv-stop.is-today::before {
-  content: ""; position: absolute; inset: -16px; border-radius: 50%; z-index: -1;
-  background: radial-gradient(circle, rgba(255, 126, 182, .65), transparent 68%);
-  animation: adv-glow 1.4s steps(3) infinite;
+  content: ""; position: absolute; inset: -35%; z-index: -1; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 226, 122, .7), rgba(255, 126, 182, .35) 45%, transparent 70%);
+  animation: adv-glow 1.2s steps(3) infinite;
 }
-.adv-stop.is-today .adv-num > span { background: var(--pink); color: var(--ink); box-shadow: inset 0 -3px 0 var(--pink-dark); }
+.adv-stop.is-today .adv-glass { animation: adv-glassblink .9s steps(2) infinite; }
+@keyframes adv-glassblink { 50% { fill: #fff8d6; } }
+.adv-stop.is-today .adv-plaque { background: var(--pink); color: var(--ink); }
 .adv-hearts i {
-  position: absolute; bottom: 60%; left: 50%; font-style: normal; font-size: 16px; color: var(--pink);
+  position: absolute; bottom: 60%; left: 50%; font-style: normal; font-size: 13px; color: var(--pink);
   text-shadow: 1px 1px 0 var(--ink); opacity: 0;
   animation: adv-heart 2.4s steps(8) infinite;
 }
 .adv-hearts i:nth-child(2) { left: 15%; animation-delay: .8s; color: #fff; }
 .adv-hearts i:nth-child(3) { left: 80%; animation-delay: 1.6s; color: var(--blue-light); }
 
-/* atrasado: se menea para llamar la atención */
-.adv-stop.is-late .adv-gift { animation: adv-wiggle 2.2s steps(2) infinite; }
-.adv-stop.is-late .adv-num > span { background: var(--latte); }
+/* atrasada: se menea para llamar la atención */
+.adv-stop.is-late .adv-win-svg { animation: adv-wiggle 2.2s steps(2) infinite; }
+.adv-stop.is-late .adv-plaque { background: var(--latte); }
 
-/* abierto: caja destapada con su sorpresa y estrellita */
-.adv-stop.is-opened .adv-lid { transform: translate(5px, -4px) rotate(28deg); }
-.adv-stop.is-opened .adv-inner { display: inline; }
-.adv-stop.is-opened .adv-num > span { background: var(--blue-pale); }
-.adv-star {
-  position: absolute; top: -18px; left: -12px; z-index: 3; font-size: 20px; line-height: 1; color: var(--warn);
-  text-shadow: 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink);
+/* abierta: luz prendida con la sorpresa en la ventana */
+.adv-win-emoji {
+  position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
+  font-size: clamp(12px, 4.2vw, 22px); line-height: 1; filter: drop-shadow(1px 1px 0 var(--ink));
+}
+.adv-stop.is-opened .adv-plaque { background: var(--blue-pale); }
+.adv-stop.is-opened::before {
+  content: ""; position: absolute; inset: -20%; z-index: -1;
+  background: radial-gradient(circle, rgba(255, 207, 122, .45), transparent 65%);
 }
 
-/* desenvolviendo: la tapa sale volando */
-.adv-stop.is-unwrapping .adv-gift { animation: adv-shake .3s steps(4) 2; }
-.adv-stop.is-unwrapping .adv-lid { transform: translate(14px, -22px) rotate(80deg); opacity: 0; transition: transform .6s steps(6), opacity .6s steps(6); }
-
-.adv-tag {
-  position: absolute; top: -26px; left: 50%; transform: translateX(-50%); z-index: 3;
-  font-family: var(--font-pixel); font-size: 8px; line-height: 1; white-space: nowrap;
-  padding: 4px 5px; background: var(--pink); color: var(--ink); border: 3px solid var(--ink);
-  animation: adv-blink 1.2s steps(2) infinite;
+/* abriendo: se corren las cortinas y salen chispitas */
+.adv-stop.is-unwrapping .adv-curtain-l { transform: translateX(-3px); }
+.adv-stop.is-unwrapping .adv-curtain-r { transform: translateX(3px); }
+.adv-stop.is-unwrapping .adv-win-svg { animation: adv-flash .6s steps(3); }
+@keyframes adv-flash { 50% { filter: brightness(2) drop-shadow(0 0 8px #fff3c4); } }
+.adv-shards { position: absolute; left: 50%; top: 45%; width: 0; height: 0; pointer-events: none; }
+.adv-shards i { position: absolute; width: 4px; height: 4px; background: #ffe27a; border: 1px solid var(--ink); opacity: 0; }
+.adv-shards i:nth-child(even) { background: var(--pink); }
+.adv-stop.is-unwrapping .adv-shards i { animation: adv-shard .6s steps(6) .15s forwards; }
+@keyframes adv-shard {
+  0% { opacity: 1; transform: rotate(calc(var(--k) * 45deg)) translateY(0); }
+  100% { opacity: 0; transform: rotate(calc(var(--k) * 45deg)) translateY(-30px) rotate(90deg); }
 }
-.adv-tag.is-late { background: var(--latte); font-size: 7px; }
-
-/* regalo final (24): un poco más grande y con luces navideñas */
-.adv-stop.is-final .adv-gift { transform: scale(1.12); }
-.adv-stop.is-final::after {
-  background: repeating-linear-gradient(90deg, var(--danger) 0 6px, var(--warn) 6px 12px, var(--ok) 12px 18px, var(--pink) 18px 24px);
-  animation: adv-lights 1s steps(2) infinite;
-}
-
-.adv-stop.is-shaking .adv-gift { animation: adv-shake .35s steps(4); }
+.adv-stop.is-shaking .adv-win-svg { animation: adv-shake .35s steps(4); }
 
 .adv-ending {
   position: relative; z-index: 3; width: fit-content; max-width: 100%; margin: 0 auto 14px; padding: 6px 10px;
@@ -1124,7 +1092,6 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
 @media (min-width: 640px) {
   .adv-world { padding: 20px 24px 0; }
   .adv-count { font-size: 13px; }
-  .adv-stop { --s: 96px; transition-delay: calc(mod(var(--n), 4) * 90ms); }
   .adv-ending { font-size: 10px; }
 }
 
@@ -1132,59 +1099,3 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
   .adv-stop { opacity: 1; transform: none; }
 }
 
-/* --- esferas --- */
-.adv-stop.adv-orb {
-  position: absolute; width: 9.6%; height: auto; aspect-ratio: 15 / 18;
-  margin: -3% 0 0 -4.8%; z-index: 3;
-  transform: translateY(-40px) scale(0); transition-delay: calc(var(--n) * 45ms);
-}
-.adv-stop.adv-orb.is-in { transform: none; }
-.adv-stop.adv-orb::after { display: none; }
-.adv-orb-svg { display: block; width: 100%; height: 100%; filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .45)); transform-origin: 50% 0; }
-.adv-orb-num {
-  position: absolute; left: 0; right: 0; top: 52%; transform: translateY(-50%);
-  font-family: var(--font-pixel); font-size: clamp(7px, 2vw, 10px); line-height: 1; text-align: center; color: #fff;
-  text-shadow: 1px 1px 0 var(--ink), -1px 1px 0 var(--ink), 1px -1px 0 var(--ink), -1px -1px 0 var(--ink);
-  pointer-events: none;
-}
-.adv-orb.is-locked .adv-orb-num, .adv-orb.is-expired .adv-orb-num { color: #e6e9f0; }
-/* se mecen un poquito, como colgadas */
-.adv-orb.is-in .adv-orb-svg { animation: adv-swing 3s steps(4) infinite; animation-delay: calc(var(--n) * -.31s); }
-.adv-orb.is-locked.is-in .adv-orb-svg, .adv-orb.is-expired.is-in .adv-orb-svg { animation: none; }
-@keyframes adv-swing { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
-
-/* hoy: parpadea y brilla */
-.adv-orb.is-today .adv-orb-svg { animation: adv-orbblink .8s steps(2) infinite; }
-@keyframes adv-orbblink { 50% { filter: brightness(1.6) drop-shadow(0 0 6px #fff) drop-shadow(0 0 10px var(--pink)); } }
-.adv-orb.is-today::before { inset: -40%; }
-.adv-orb .adv-hearts i { font-size: 12px; }
-.adv-orb.is-late .adv-orb-svg { animation: adv-wiggle 2.2s steps(2) infinite; }
-
-/* abierta: burbuja con la sorpresa */
-.adv-bubble {
-  position: absolute; left: 50%; top: 55%; transform: translate(-50%, -50%);
-  width: 120%; aspect-ratio: 1; display: grid; place-items: center;
-  font-size: clamp(16px, 5vw, 24px); line-height: 1;
-  background: radial-gradient(circle, rgba(255, 255, 255, .55), rgba(255, 214, 232, .25) 60%, transparent 72%);
-  animation: adv-peek-b 2.6s steps(2) infinite;
-}
-@keyframes adv-peek-b { 50% { transform: translate(-50%, -58%); } }
-
-/* ¡revienta! */
-.adv-shards { position: absolute; left: 50%; top: 58%; width: 0; height: 0; pointer-events: none; }
-.adv-shards i { position: absolute; width: 5px; height: 5px; background: var(--c); border: 1px solid var(--ink); opacity: 0; }
-.adv-orb.is-unwrapping .adv-orb-svg, .adv-orb.is-unwrapping .adv-orb-num { animation: adv-pop-orb .5s steps(5) forwards; }
-.adv-orb.is-unwrapping .adv-shards i { animation: adv-shard .6s steps(6) .25s forwards; }
-@keyframes adv-pop-orb { 0% { transform: scale(1); } 60% { transform: scale(1.45); filter: brightness(1.8); } 100% { transform: scale(0); opacity: 0; } }
-@keyframes adv-shard {
-  0% { opacity: 1; transform: rotate(calc(var(--k) * 45deg)) translateY(0); }
-  100% { opacity: 0; transform: rotate(calc(var(--k) * 45deg)) translateY(-34px) rotate(90deg); }
-}
-
-@media (min-width: 640px) {
-  .adv-presents .adv-stop { --s: 92px; }
-  .adv-presents { gap: 14px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .adv-stop.adv-orb { transform: none; }
-}
