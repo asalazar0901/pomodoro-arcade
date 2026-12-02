@@ -174,8 +174,9 @@ function buildingSvg() {
   const wreath = ['..ggg..', '.g.r.g.', 'g.....g', 'g.....g', '.g...g.', '..grg..'];
   out += mapToRects(wreath, dx + 1, gy + 5, { g: '#2f8a43', r: '#e94b5b' }) + mapToRects(wreath, dx + dw - 8, gy + 5, { g: '#2f8a43', r: '#e94b5b' });
   // ventanitas de la planta baja (decorativas, con luz)
-  [[B_X + 6, 'a'], [B_X + 20, 'b'], [B_RIGHT - 32, 'c'], [B_RIGHT - 18, 'd']].forEach(([x]) => {
-    out += px(x - 1, gy + 6, 13, 10, INK) + px(x, gy + 7, 11, 8, '#ffcf7a', ' class="adv-win"') + px(x + 5, gy + 7, 1, 8, INK) + px(x, gy + 10, 11, 1, INK);
+  // dos a cada lado de la puerta, con aire entre ellas y la puerta
+  [B_X + 4, B_X + 16, B_RIGHT - 25, B_RIGHT - 13].forEach((x) => {
+    out += px(x - 1, gy + 6, 11, 10, INK) + px(x, gy + 7, 9, 8, '#ffcf7a', ' class="adv-win"') + px(x + 4, gy + 7, 1, 8, INK) + px(x, gy + 10, 9, 1, INK);
   });
   out += px(dx - 6, gy + 21, dw + 12, 2, INK) + px(dx - 5, gy + 21, dw + 10, 1, '#c9cfdb');
   // placa verde de la base
