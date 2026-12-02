@@ -243,11 +243,127 @@ function orbSvg(i, { locked }) {
   return `<svg class="adv-orb-svg" viewBox="0 0 14 17" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
 }
 
+
+/* ---------- fondo: ciudad de arena navideña en pixel art ----------
+   Cuadrícula de 160×110. Capas: acantilados lejanos, torres y murallas
+   de arena con puertas iluminadas, guirnaldas de luces, pinitos, faroles
+   y dunas. Cada capa se mueve distinto al deslizar (efecto parallax). */
+function sceneSvg() {
+  const R = (x, y, w, h, f, cls = '') => `<rect${cls ? ` class="${cls}"` : ''} x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+  const SAND = '#d9a86a', SAND_LIT = '#f0c88c', SAND_SHADE = '#a8754f', SAND_DARK = '#7a5236';
+  const GLOW = '#ffcf7a', GLOW_IN = '#fff1c8';
+
+  // Torre con pisos que se van angostando y punta
+  const tower = (x, base, w, h) => {
+    let out = '';
+    let y = base, cw = w, cx = x;
+    const steps = 4;
+    for (let k = 0; k < steps && cw > 2; k++) {
+      const th = Math.round(h / steps);
+      out += R(cx - 1, y - th - 1, cw + 2, th + 1, INK) + R(cx, y - th, cw, th, SAND) + R(cx, y - th, 1, th, SAND_LIT) + R(cx + cw - 2, y - th, 2, th, SAND_SHADE);
+      out += R(cx - 1, y - th, cw + 2, 1, '#e94b5b', 'adv-garl'); // franja de lucecitas
+      if (cw > 5) out += R(cx + Math.floor(cw / 2) - 1, y - th + 3, 2, 3, GLOW, 'adv-win');
+      y -= th; cx += 1; cw -= 2;
+    }
+    out += R(cx + Math.floor(cw / 2) - 1, y - 6, 2, 6, SAND_SHADE) + R(cx + Math.floor(cw / 2), y - 9, 1, 3, SAND_DARK);
+    return out;
+  };
+  // Arco iluminado (puerta)
+  const arch = (x, y, w, h) => R(x - 1, y - 1, w + 2, h + 1, SAND_DARK) + R(x + 1, y - 2, w - 2, 1, SAND_DARK)
+    + R(x, y, w, h, GLOW) + R(x + 1, y - 1, w - 2, 1, GLOW) + R(x + 2, y + 2, w - 4, h - 2, GLOW_IN) + R(x + 2, y + h - 4, w - 4, 4, '#8a5a35');
+  // Pinito navideño
+  const pine = (x, base, h) => {
+    let out = R(x - 1, base - 2, 2, 2, '#4a3222');
+    for (let r = 0; r < h; r++) { const hw = Math.max(1, Math.round((r / h) * (h / 2.4))); out += R(x - hw, base - 2 - h + r, hw * 2, 1, r % 3 === 0 ? '#1f6332' : '#2f8a43'); }
+    const lights = ['#ff7eb6', '#e9b949', '#7fb2ff', '#e94b5b'];
+    for (let r = 3; r < h; r += 3) out += R(x - Math.round((r / h) * (h / 2.4)) + ((r * 7) % 3), base - 2 - h + r, 1, 1, lights[r % 4], 'adv-light');
+    out += R(x - 1, base - h - 4, 2, 2, '#ffe27a', 'adv-light');
+    return out;
+  };
+  // Farol de vidrio con brillo
+  const lantern = (x, base) => `<circle class="adv-halo" cx="${x + 2}" cy="${base - 6}" r="9" fill="url(#adv-glow)"/>`
+    + R(x - 1, base - 3, 6, 3, SAND_DARK) + R(x, base - 10, 4, 7, GLOW_IN) + R(x + 1, base - 12, 2, 2, GLOW) + R(x, base - 10, 1, 7, '#ffffff');
+
+  // Guirnalda colgando entre dos puntos (bombillas que parpadean)
+  const garland = (x1, y1, x2, y2, sag, offset = 0) => {
+    const colors = ['#e94b5b', '#e9b949', '#3fa34d', '#ff7eb6', '#7fb2ff'];
+    let out = `<path d="M${x1} ${y1} Q${(x1 + x2) / 2} ${Math.max(y1, y2) + sag} ${x2} ${y2}" stroke="#3a2a22" stroke-width=".5" fill="none" shape-rendering="auto"/>`;
+    const n = Math.max(4, Math.round(Math.abs(x2 - x1) / 4));
+    for (let k = 1; k < n; k++) {
+      const t = k / n;
+      const qx = (1 - t) ** 2 * x1 + 2 * (1 - t) * t * ((x1 + x2) / 2) + t * t * x2;
+      const qy = (1 - t) ** 2 * y1 + 2 * (1 - t) * t * (Math.max(y1, y2) + sag) + t * t * y2;
+      out += `<rect class="adv-light" style="--d:${((k + offset) % 3) * .45}s" x="${Math.round(qx)}" y="${Math.round(qy) + 1}" width="1" height="1" fill="${colors[(k + offset) % colors.length]}"/>`;
+    }
+    return out;
+  };
+
+  // --- capa lejana: mesetas y acantilados ---
+  const far = `<g class="adv-layer" data-depth=".18">
+      <path d="M0 62 L6 50 L14 48 L18 38 L26 36 L30 46 L40 48 L44 56 L60 58 L66 44 L74 42 L80 54 L96 56 L104 40 L110 34 L118 36 L122 48 L136 50 L142 42 L152 40 L160 46 L160 110 L0 110 Z" fill="#4a3150"/>
+      <path d="M0 70 L10 62 L22 64 L34 58 L48 66 L62 62 L80 68 L98 60 L114 64 L130 58 L146 64 L160 60 L160 110 L0 110 Z" fill="#5d3d55"/>
+    </g>`;
+
+  // --- ciudad: torres, cúpula, muralla con almenas y puertas ---
+  let city = '';
+  city += tower(8, 78, 12, 42) + tower(22, 78, 10, 52) + tower(34, 78, 12, 36);
+  city += tower(128, 78, 12, 40) + tower(144, 78, 10, 30);
+  // cúpula grande
+  const dome = [[96, 54, 20], [94, 56, 24], [92, 58, 28], [91, 60, 30], [90, 62, 32], [90, 64, 32], [89, 66, 34], [89, 68, 34]];
+  for (const [x, y, w] of dome) city += R(x - 1, y - 1, w + 2, 2, INK);
+  for (const [x, y, w] of dome) city += R(x, y, w, 2, SAND) + R(x, y, 3, 2, SAND_LIT) + R(x + w - 5, y, 5, 2, SAND_SHADE);
+  city += R(105, 50, 2, 4, SAND_SHADE) + R(105, 47, 2, 2, '#ffe27a', 'adv-light');
+  city += garland(90, 64, 123, 64, 3, 2);
+  // muralla
+  city += R(0, 69, 160, 1, INK) + R(0, 70, 160, 20, SAND) + R(0, 70, 160, 1, SAND_LIT) + R(0, 86, 160, 4, SAND_SHADE);
+  for (let x = 0; x < 160; x += 6) city += R(x, 66, 3, 4, SAND) + R(x, 65, 3, 1, INK) + R(x + 2, 66, 1, 4, SAND_SHADE);
+  // texturita de bloques
+  for (let x = 3, k = 0; x < 160; x += 9, k++) city += R(x, 74 + (k % 3) * 4, 4, 1, SAND_SHADE);
+  city += arch(12, 76, 9, 14) + arch(46, 74, 12, 16) + arch(100, 75, 11, 15) + arch(138, 77, 8, 13);
+  // guirnaldas entre torres y sobre la muralla
+  city += garland(14, 46, 27, 36, 6, 0) + garland(27, 36, 40, 50, 6, 1) + garland(40, 50, 60, 66, 8, 2) + garland(0, 67, 46, 67, 5, 3)
+        + garland(60, 67, 100, 67, 4, 1) + garland(110, 67, 133, 44, 6, 4) + garland(133, 44, 149, 54, 5, 0);
+  // pinitos sobre la muralla
+  city += pine(64, 66, 18) + pine(122, 66, 14) + pine(4, 66, 12);
+
+  // --- primer plano: dunas, faroles, rocas ---
+  const front = `<g class="adv-layer" data-depth="0">
+      ${R(0, 90, 160, 20, '#c8935b')}
+      <path d="M0 92 Q20 88 40 92 T80 91 T120 93 T160 90 L160 110 L0 110 Z" fill="#e2b47a" shape-rendering="auto"/>
+      <path d="M0 99 Q30 95 60 99 T120 98 T160 100 L160 110 L0 110 Z" fill="#f0c88c" shape-rendering="auto"/>
+      ${R(18, 96, 10, 1, '#d29d63')}${R(70, 102, 14, 1, '#d29d63')}${R(122, 97, 12, 1, '#d29d63')}
+      ${lantern(6, 98)}${lantern(150, 98)}
+      ${R(140, 92, 8, 4, '#8a5a35')}${R(142, 90, 5, 2, '#a8754f')}${R(12, 93, 6, 3, '#8a5a35')}
+    </g>`;
+
+  return `<svg class="adv-scene-svg" viewBox="0 0 160 110" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges" aria-hidden="true">
+      <defs><radialGradient id="adv-glow"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".75"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient></defs>
+      ${far}
+      <g class="adv-layer" data-depth=".08">${city}</g>
+      ${front}
+    </svg>`;
+}
+
 export async function initAdviento({ toast, audio, openCoupon, onSeason }) {
   const $ = (sel) => document.querySelector(sel);
   const root = $('#adviento-root');
   const [content] = await Promise.all([loadContent(), syncClock()]);
   const { year, byDay } = content;
+
+  // Fondo de la ciudad navideña + parallax al deslizar
+  const sceneEl = $('#adviento-scene');
+  if (sceneEl) sceneEl.innerHTML = sceneSvg();
+  const layers = sceneEl ? [...sceneEl.querySelectorAll('.adv-layer')] : [];
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let parTicking = false;
+  function parallax() {
+    parTicking = false;
+    if (reduceMotion || !sceneEl || root.closest('.view:not(.is-active)')) return;
+    const box = sceneEl.getBoundingClientRect();
+    const offset = box.top + box.height / 2 - window.innerHeight / 2;
+    layers.forEach((l) => { l.style.transform = `translateY(${(offset * Number(l.dataset.depth)) / 6}px)`; });
+  }
+  window.addEventListener('scroll', () => { if (!parTicking) { parTicking = true; requestAnimationFrame(parallax); } }, { passive: true });
 
   if (content.error) { $('#adviento-error').hidden = false; $('#adviento-error').textContent = content.error; }
 

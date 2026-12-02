@@ -260,15 +260,21 @@
       <p class="form-msg is-error center" id="adviento-error" hidden></p>
 
       <div class="adv-world">
-        <!-- Cielo: estrellas, la Estrella de la Muerte (de adorno, tranqui) y nieve -->
+        <!-- Cielo: vía láctea, dos lunas, estrellas y estrella fugaz -->
         <div class="adv-sky" aria-hidden="true">
-          <span class="adv-deathstar"></span>
+          <span class="adv-milkyway"></span>
+          <span class="adv-moon adv-moon-1"></span>
+          <span class="adv-moon adv-moon-2"></span>
           <span class="adv-twinkle" style="--x:10%;--y:30px"></span>
           <span class="adv-twinkle" style="--x:34%;--y:12px;--d:.7s"></span>
           <span class="adv-twinkle" style="--x:58%;--y:44px;--d:1.3s"></span>
           <span class="adv-twinkle" style="--x:90%;--y:120px;--d:.4s"></span>
+          <span class="adv-twinkle" style="--x:72%;--y:220px;--d:.9s"></span>
+          <span class="adv-twinkle" style="--x:6%;--y:300px;--d:.2s"></span>
           <span class="adv-shooting"></span>
         </div>
+        <!-- Ciudad de arena navideña (la dibuja js/adviento.js) -->
+        <div class="adv-scene" id="adviento-scene" aria-hidden="true"></div>
         <div class="adv-snow" aria-hidden="true"></div>
 
         <header class="adv-hud">
@@ -285,9 +291,6 @@
         <div class="adv-map" id="adviento-root"></div>
         <p class="adv-ending">Que la Fuerza (y mi amor) te acompañe ✨</p>
 
-        <div class="adv-ground" aria-hidden="true">
-          <span>🌲</span><span>⛄</span><span>💝</span><span>🌲</span><span>🎄</span>
-        </div>
       </div>
       <p class="hint light center">Cada regalito se abre en su día. Si se te pasa uno, lo puedes abrir después (hasta fin de mes).</p>
     </section>

@@ -851,9 +851,8 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
   background:
     radial-gradient(circle at 20% 12%, rgba(255, 126, 182, .22), transparent 40%),
     radial-gradient(circle at 85% 40%, rgba(127, 178, 255, .18), transparent 45%),
-    radial-gradient(circle at 15% 75%, rgba(255, 126, 182, .14), transparent 40%),
-    linear-gradient(180deg, #070b1f 0%, #14213d 22%, #2a2350 55%, #1f3a6b 85%, #2f5a96 100%);
-  padding: 16px 12px 0;
+    linear-gradient(180deg, #050816 0%, #0d1530 25%, #1c1f4a 50%, #3a2a5c 70%, #6b3f62 85%, #a3627a 100%);
+  padding: 16px 12px 8px;
 }
 
 /* --- cielo: estrellitas fijas que titilan, estrella fugaz y Estrella de la Muerte --- */
@@ -868,15 +867,32 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
     radial-gradient(1px 1px at 50px 220px, #ffd6e8, transparent);
   background-size: 340px 260px;
 }
-.adv-deathstar {
-  position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border-radius: 50%;
+/* vía láctea: franja diagonal de polvo de estrellas rosado y azul */
+.adv-milkyway {
+  position: absolute; left: -30%; right: -30%; top: 4%; height: 34%;
+  transform: rotate(-18deg);
   background:
-    radial-gradient(circle at 34% 36%, #6b7488 0 5px, #9aa3b5 5px 7px, transparent 7px),
-    linear-gradient(180deg, transparent 47%, #5d6577 47% 53%, transparent 53%),
-    radial-gradient(circle at 40% 35%, #c9cfdb, #8790a3 70%);
-  border: 3px solid var(--ink);
-  animation: adv-float 6s steps(6) infinite;
+    radial-gradient(1px 1px at 12% 40%, #fff, transparent), radial-gradient(1px 1px at 27% 62%, #fff, transparent),
+    radial-gradient(1px 1px at 41% 35%, #ffd6e8, transparent), radial-gradient(1px 1px at 55% 58%, #fff, transparent),
+    radial-gradient(1px 1px at 68% 44%, #dbe9ff, transparent), radial-gradient(1px 1px at 82% 55%, #fff, transparent),
+    radial-gradient(ellipse 60% 30% at 50% 50%, rgba(255, 214, 232, .28), transparent 70%),
+    radial-gradient(ellipse 45% 22% at 38% 48%, rgba(127, 178, 255, .28), transparent 70%),
+    radial-gradient(ellipse 30% 14% at 62% 52%, rgba(255, 255, 255, .18), transparent 70%);
+  filter: blur(.3px);
 }
+/* dos lunas, como en un planeta desértico de una galaxia lejana */
+.adv-moon { position: absolute; border-radius: 50%; border: 3px solid var(--ink); }
+.adv-moon-1 {
+  top: 14px; right: 16px; width: 34px; height: 34px;
+  background: radial-gradient(circle at 35% 35%, #fff8e6, #f0c88c 70%);
+  box-shadow: 0 0 0 5px rgba(255, 207, 122, .14), 0 0 22px 6px rgba(255, 207, 122, .3);
+}
+.adv-moon-2 {
+  top: 54px; right: 58px; width: 16px; height: 16px;
+  background: radial-gradient(circle at 35% 35%, #ffe9f3, #ff9ec8 75%);
+  box-shadow: 0 0 14px 3px rgba(255, 126, 182, .3);
+}
+
 .adv-twinkle {
   position: absolute; left: var(--x); top: var(--y); width: 4px; height: 4px; background: #fff;
   box-shadow: 4px 0 0 #fff8, -4px 0 0 #fff8, 0 4px 0 #fff8, 0 -4px 0 #fff8;
@@ -928,7 +944,7 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
 
 /* --- árbol de esferas + regalos debajo --- */
 .adv-map { position: relative; z-index: 2; padding: 8px 0 10px; }
-.adv-tree-wrap { position: relative; width: 100%; max-width: 460px; margin: 0 auto; aspect-ratio: 64 / 80; }
+.adv-tree-wrap { position: relative; width: 90%; max-width: 460px; margin: 0 auto; aspect-ratio: 64 / 80; }
 .adv-tree { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(4px 4px 0 rgba(0, 0, 0, .35)); }
 .adv-light { animation: adv-blink 1.4s steps(2) infinite; animation-delay: var(--d); }
 .adv-topstar { animation: adv-starglow 1.6s steps(2) infinite; }
@@ -1040,18 +1056,19 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
 .adv-stop.is-shaking .adv-gift { animation: adv-shake .35s steps(4); }
 
 .adv-ending {
-  position: relative; z-index: 2; text-align: center; font-family: var(--font-pixel); font-size: 8px; line-height: 1.6;
-  color: var(--pink-pale); text-shadow: 2px 2px 0 var(--ink); margin: 0 0 14px;
+  position: relative; z-index: 3; width: fit-content; max-width: 100%; margin: 0 auto 14px; padding: 6px 10px;
+  text-align: center; font-family: var(--font-pixel); font-size: 8px; line-height: 1.6;
+  color: var(--pink-pale); background: rgba(20, 33, 61, .82); border: 3px solid var(--ink);
 }
 
 /* suelo nevado */
-.adv-ground {
-  position: relative; z-index: 2; display: flex; justify-content: space-around; align-items: flex-end;
-  margin: 0 -12px; padding: 6px 8px 4px; font-size: 26px; line-height: 1;
-  background: linear-gradient(180deg, #fff 0 10px, var(--blue-pale) 10px);
-  border-top: var(--px) solid var(--ink);
-  box-shadow: inset 0 -6px 0 0 #b9cdee;
-}
+/* ciudad de arena navideña: va al fondo, detrás del árbol */
+.adv-scene { position: absolute; left: 0; right: 0; bottom: 0; height: max(46%, 330px); z-index: 1; pointer-events: none; }
+.adv-scene-svg { display: block; width: 100%; height: 100%; }
+.adv-layer { will-change: transform; }
+.adv-win { animation: adv-flicker 3s steps(3) infinite; }
+.adv-halo { animation: adv-flicker 2.2s steps(3) infinite; }
+@keyframes adv-flicker { 33% { opacity: .75; } 66% { opacity: .95; } }
 
 /* --- tarjeta de la sorpresa --- */
 .adv-card {
@@ -1107,10 +1124,8 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
 @media (min-width: 640px) {
   .adv-world { padding: 20px 24px 0; }
   .adv-count { font-size: 13px; }
-  .adv-map { grid-template-columns: repeat(4, 1fr); gap: 56px 20px; padding: 38px 20px 24px; }
   .adv-stop { --s: 96px; transition-delay: calc(mod(var(--n), 4) * 90ms); }
   .adv-ending { font-size: 10px; }
-  .adv-ground { margin: 0 -24px; font-size: 32px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
