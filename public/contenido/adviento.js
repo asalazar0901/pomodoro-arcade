@@ -37,7 +37,7 @@ export const ADVIENTO = {
   dias: [
     { dia: 1, emoji: '🎵', titulo: 'Para ti, Mati',
       mensaje: 'Hola guapo, te amo muchísimo. Te explico la dinámica, cada día vas a tener una puertita de estas por abrir, van a tener diferentes cosas como notitas, canciones, fotos o a veces sorpresas físicas como detallitos pequeños. Espero que lo disfrutes, te amo mucho mi vida y gracias por estar acá, me haces extremadamente feliz mati.',
-      cancion: { titulo: 'Beautiful Things', artista: 'Benson Boone', url: 'https://open.spotify.com/intl-es/track/6tNQ70jh4OwmPGpYy6R2o9?si=9be9321e2f244a64' },
+      cancion: { titulo: 'Falling Like The Stars', artista: 'James Arthur', url: 'https://open.spotify.com/intl-es/track/395KzBy0bkb57dEvg6cfzJ?si=a7c0739f1dce425f' },
       premio: { tipo: 'tickets', cantidad: 2 } },
 
     { dia: 2, emoji: '☕', titulo: 'Cafecito virtual',
