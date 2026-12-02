@@ -942,49 +942,74 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
 }
 .adv-progress { font-size: 19px; color: var(--pink-pale); margin: 0 0 4px; }
 
-/* --- edificio de bloques con 24 ventanas --- */
-.adv-map { position: relative; z-index: 2; padding: 8px 0 14px; }
+/* --- estación espacial de bloques con 24 puertitas --- */
+.adv-map { position: relative; z-index: 2; padding: 26px 0 14px; }
 .adv-light { animation: adv-blink 1.4s steps(2) infinite; animation-delay: var(--d); }
-.adv-tower { position: relative; width: 92%; max-width: 440px; margin: 0 auto; aspect-ratio: 96 / 166; }
-.adv-building { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(5px 5px 0 rgba(0, 0, 0, .3)); }
+.adv-tower { position: relative; width: 100%; max-width: 480px; margin: 0 auto; aspect-ratio: 120 / 156; }
+.adv-station { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(5px 5px 0 rgba(0, 0, 0, .35)); }
 .adv-neon { animation: adv-neon 2s steps(2) infinite; }
 @keyframes adv-neon { 50% { filter: brightness(1.5) drop-shadow(0 0 2px #ff7eb6); } 75% { opacity: .55; } }
-.adv-smoke { animation: adv-smoke 3s steps(6) infinite; }
-@keyframes adv-smoke { 0% { transform: translateY(4px); opacity: 0; } 30% { opacity: .9; } 100% { transform: translateY(-8px); opacity: 0; } }
 
-/* cada ventana es un botón encima del dibujo */
+/* cada puertita es un botón encima del dibujo; la hoja de metal gira como puerta de verdad */
 .adv-stop {
-  position: absolute; width: calc(13 / 96 * 100%); aspect-ratio: 13 / 12; padding: 0; border: 0; background: none; z-index: 3;
-  /* entrada al deslizar: se encienden una tras otra */
-  opacity: 0; transform: scale(.6);
+  position: absolute; width: calc(15 / 120 * 100%); aspect-ratio: 15 / 12; padding: 0; border: 0; background: none; z-index: 3;
+  perspective: 220px;
+  /* entrada al deslizar: aparecen una tras otra */
+  opacity: 0; transform: translateY(8px) scale(.7);
   transition: transform .35s steps(4), opacity .25s steps(3);
-  transition-delay: calc(mod(var(--n), 4) * 70ms);
+  transition-delay: calc(var(--n) * 35ms);
 }
 .adv-stop.is-in { opacity: 1; transform: none; }
-.adv-stop:active { transform: translate(1px, 1px); }
-.adv-win-svg { display: block; width: 100%; height: 100%; }
-.adv-curtain { transition: transform .5s steps(5); }
-
-/* placa con el número del día, abajo de la ventana */
-.adv-plaque {
-  position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); z-index: 2;
-  min-width: 20px; padding: 2px 3px 1px; font-family: var(--font-pixel); font-size: clamp(6px, 1.9vw, 9px); line-height: 1;
-  background: var(--cream); color: var(--navy); border: 2px solid var(--ink); white-space: nowrap;
+.adv-door-in {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: clamp(13px, 4.4vw, 24px); line-height: 1;
+  background: radial-gradient(circle at 50% 45%, #fff3c4, #ffcf7a 55%, #b5733a);
+  border: 2px solid var(--ink);
 }
+.adv-door-leaf {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  transform-origin: 0 50%; transform-style: preserve-3d; backface-visibility: hidden;
+  transition: transform .55s steps(6);
+  border: 2px solid var(--ink);
+  background:
+    radial-gradient(circle at 12% 18%, #3d4352 0 1.5px, transparent 2px),
+    radial-gradient(circle at 88% 18%, #3d4352 0 1.5px, transparent 2px),
+    radial-gradient(circle at 12% 82%, #3d4352 0 1.5px, transparent 2px),
+    radial-gradient(circle at 88% 82%, #3d4352 0 1.5px, transparent 2px),
+    linear-gradient(180deg, #b7bfcd 0%, #9aa3b5 48%, #7d869a 100%);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, .45), inset -2px -2px 0 rgba(0, 0, 0, .3);
+}
+.adv-door-leaf b {
+  font-family: var(--font-pixel); font-weight: 400; font-size: clamp(8px, 2.6vw, 14px); line-height: 1;
+  color: #f6f7fb; text-shadow: 1px 1px 0 var(--ink), -1px 0 0 var(--ink), 0 -1px 0 var(--ink), 1px 0 0 var(--ink);
+}
+/* candadito en la esquina de las puertas bloqueadas */
+.adv-door-lock {
+  position: absolute; right: 2px; bottom: 2px; width: 7px; height: 5px;
+  background: #e9b949; border: 1px solid var(--ink);
+}
+.adv-door-lock::before {
+  content: ""; position: absolute; left: 1px; bottom: 100%; width: 3px; height: 3px;
+  border: 1px solid var(--ink); border-bottom: 0;
+}
+.adv-stop.is-expired .adv-door-leaf { filter: grayscale(1) brightness(.7); }
 
-/* bloqueada: cortina rosa cerrada y candado */
-.adv-stop.is-locked .adv-plaque, .adv-stop.is-expired .adv-plaque { background: #c9cfdb; }
-.adv-stop.is-expired { filter: grayscale(.8); }
-
-/* hoy: la ventana brilla y parpadea, y salen corazones */
+/* hoy: puerta dorada que brilla y parpadea, con corazones */
+.adv-stop.is-today .adv-door-leaf {
+  background:
+    radial-gradient(circle at 12% 18%, #a87a1c 0 1.5px, transparent 2px),
+    radial-gradient(circle at 88% 18%, #a87a1c 0 1.5px, transparent 2px),
+    radial-gradient(circle at 12% 82%, #a87a1c 0 1.5px, transparent 2px),
+    radial-gradient(circle at 88% 82%, #a87a1c 0 1.5px, transparent 2px),
+    linear-gradient(180deg, #fff3c4 0%, #e9b949 55%, #c8952a 100%);
+  animation: adv-doorglow 1s steps(2) infinite;
+}
+@keyframes adv-doorglow { 50% { filter: brightness(1.25); box-shadow: 0 0 10px 3px rgba(255, 226, 122, .8), inset 2px 2px 0 rgba(255, 255, 255, .5); } }
 .adv-stop.is-today::before {
-  content: ""; position: absolute; inset: -35%; z-index: -1; border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 226, 122, .7), rgba(255, 126, 182, .35) 45%, transparent 70%);
+  content: ""; position: absolute; inset: -40%; z-index: -1; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 226, 122, .6), rgba(255, 126, 182, .3) 45%, transparent 70%);
   animation: adv-glow 1.2s steps(3) infinite;
 }
-.adv-stop.is-today .adv-glass { animation: adv-glassblink .9s steps(2) infinite; }
-@keyframes adv-glassblink { 50% { fill: #fff8d6; } }
-.adv-stop.is-today .adv-plaque { background: var(--pink); color: var(--ink); }
 .adv-hearts i {
   position: absolute; bottom: 60%; left: 50%; font-style: normal; font-size: 13px; color: var(--pink);
   text-shadow: 1px 1px 0 var(--ink); opacity: 0;
@@ -993,35 +1018,30 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
 .adv-hearts i:nth-child(2) { left: 15%; animation-delay: .8s; color: #fff; }
 .adv-hearts i:nth-child(3) { left: 80%; animation-delay: 1.6s; color: var(--blue-light); }
 
-/* atrasada: se menea para llamar la atención */
-.adv-stop.is-late .adv-win-svg { animation: adv-wiggle 2.2s steps(2) infinite; }
-.adv-stop.is-late .adv-plaque { background: var(--latte); }
+/* atrasada: borde dorado y se menea un poquito */
+.adv-stop.is-late .adv-door-leaf { outline: 2px solid var(--warn); animation: adv-wiggle 2.2s steps(2) infinite; transform-origin: 50% 50%; }
 
-/* abierta: luz prendida con la sorpresa en la ventana */
-.adv-win-emoji {
-  position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
-  font-size: clamp(12px, 4.2vw, 22px); line-height: 1; filter: drop-shadow(1px 1px 0 var(--ink));
-}
-.adv-stop.is-opened .adv-plaque { background: var(--blue-pale); }
-.adv-stop.is-opened::before {
-  content: ""; position: absolute; inset: -20%; z-index: -1;
-  background: radial-gradient(circle, rgba(255, 207, 122, .45), transparent 65%);
+/* abierta: la puerta queda entreabierta y se ve la sorpresa adentro */
+.adv-stop.is-opened .adv-door-leaf { transform: rotateY(-72deg); }
+.adv-door-tag {
+  position: absolute; left: -3px; top: -9px; z-index: 2; padding: 2px 3px 1px;
+  font-family: var(--font-pixel); font-size: clamp(6px, 1.8vw, 8px); line-height: 1;
+  background: var(--cream); color: var(--ink); border: 2px solid var(--ink);
 }
 
-/* abriendo: se corren las cortinas y salen chispitas */
-.adv-stop.is-unwrapping .adv-curtain-l { transform: translateX(-3px); }
-.adv-stop.is-unwrapping .adv-curtain-r { transform: translateX(3px); }
-.adv-stop.is-unwrapping .adv-win-svg { animation: adv-flash .6s steps(3); }
-@keyframes adv-flash { 50% { filter: brightness(2) drop-shadow(0 0 8px #fff3c4); } }
+/* abriendo: la puerta gira, destello y chispitas */
+.adv-stop.is-unwrapping .adv-door-leaf { transform: rotateY(-100deg); animation: none; }
+.adv-stop.is-unwrapping .adv-door-in { animation: adv-flash .6s steps(3); }
+@keyframes adv-flash { 50% { filter: brightness(1.6) drop-shadow(0 0 8px #fff3c4); } }
 .adv-shards { position: absolute; left: 50%; top: 45%; width: 0; height: 0; pointer-events: none; }
 .adv-shards i { position: absolute; width: 4px; height: 4px; background: #ffe27a; border: 1px solid var(--ink); opacity: 0; }
 .adv-shards i:nth-child(even) { background: var(--pink); }
-.adv-stop.is-unwrapping .adv-shards i { animation: adv-shard .6s steps(6) .15s forwards; }
+.adv-stop.is-unwrapping .adv-shards i { animation: adv-shard .6s steps(6) .2s forwards; }
 @keyframes adv-shard {
   0% { opacity: 1; transform: rotate(calc(var(--k) * 45deg)) translateY(0); }
   100% { opacity: 0; transform: rotate(calc(var(--k) * 45deg)) translateY(-30px) rotate(90deg); }
 }
-.adv-stop.is-shaking .adv-win-svg { animation: adv-shake .35s steps(4); }
+.adv-stop.is-shaking .adv-door-leaf { animation: adv-shake .35s steps(4); }
 
 .adv-ending {
   position: relative; z-index: 3; width: fit-content; max-width: 100%; margin: 0 auto 14px; padding: 6px 10px;
@@ -1030,11 +1050,16 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
 }
 
 /* suelo nevado */
-/* ciudad de arena navideña: va al fondo, detrás del árbol */
-.adv-scene { position: absolute; left: 0; right: 0; bottom: 0; height: max(46%, 330px); z-index: 1; pointer-events: none; }
+/* fondo del espacio: planetas y una navecita que cruza */
+.adv-scene { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.adv-scene .adv-layer { position: absolute; inset: 0; }
+.adv-sprite { position: absolute; display: block; filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, .3)); }
+.adv-p-ring { left: 4%; top: 30%; width: clamp(70px, 16%, 120px); }
+.adv-p-blue { right: -6%; top: 58%; width: clamp(110px, 26%, 200px); }
+.adv-ship { left: 0; top: 40%; width: clamp(44px, 8%, 70px); animation: adv-fly 16s linear infinite; }
+@keyframes adv-fly { from { transform: translate(-80px, 60px); } to { transform: translate(calc(100vw + 80px), -120px); } }
 .adv-scene-svg { display: block; width: 100%; height: 100%; }
 .adv-layer { will-change: transform; }
-.adv-win { animation: adv-flicker 3s steps(3) infinite; }
 .adv-halo { animation: adv-flicker 2.2s steps(3) infinite; }
 @keyframes adv-flicker { 33% { opacity: .75; } 66% { opacity: .95; } }
 

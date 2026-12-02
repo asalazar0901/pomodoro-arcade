@@ -82,8 +82,8 @@ function inSeason(year) {
 }
 
 /* =====================================================================
-   Edificio de bloques con 24 ventanas. Al deslizar, las ventanas se
-   encienden una tras otra.
+   Estación espacial de bloques con 24 puertitas. Al deslizar, las
+   puertitas aparecen una tras otra.
    ===================================================================== */
 
 const INK = '#1b1b26';
@@ -97,227 +97,160 @@ function premioLabel(p) {
 }
 
 
-/* ---------- edificio de bloques de juguete ----------
-   Un edificio de 6 pisos hecho de bloques con botoncitos, con 4 ventanas
-   por piso: una ventana por día (24). Se dibuja en una cuadrícula de 96×166.
-   Las ventanas bloqueadas tienen la cortina cerrada; la de hoy brilla;
-   al abrirla se corren las cortinas y se prende la luz. */
-const B_W = 96, B_H = 166;
-const B_X = 10, B_RIGHT = 86;               // paredes
-const FLOOR_TOP = 26, FLOOR_H = 18, FLOORS = 6;
-const WIN_W = 13, WIN_H = 12;
-// Color de los bloques de cada piso (de arriba hacia abajo)
-const FLOOR_COLORS = [
-  { base: '#2f6fed', lit: '#5b8ff5', shade: '#1f4fb8', line: '#2456c7' }, // azul
-  { base: '#ff7eb6', lit: '#ffa3cb', shade: '#d4568f', line: '#e865a0' }, // rosa
-  { base: '#a8754f', lit: '#c89466', shade: '#7a5236', line: '#8e6140' }, // café
-  { base: '#7fb2ff', lit: '#a6caff', shade: '#4f86d6', line: '#6a9ff0' }, // azul cielo
-  { base: '#c2457f', lit: '#d96a9c', shade: '#8e2f5c', line: '#a83a6c' }, // frambuesa
-  { base: '#6f4e37', lit: '#8c6849', shade: '#4a3222', line: '#5d412d' }, // chocolate
-];
-// Posición de cada ventana (x, y en la cuadrícula) — día 1 arriba a la izquierda
-const WINDOWS = Array.from({ length: DAYS }, (_, i) => {
-  const floor = Math.floor(i / 4), col = i % 4;
-  const gap = (B_RIGHT - B_X - 4 * WIN_W) / 5;
-  return { x: B_X + gap + col * (WIN_W + gap), y: FLOOR_TOP + floor * FLOOR_H + 3, floor };
-});
+/* ---------- estación espacial de bloques ----------
+   Una esfera de bloques grises con un panel de 24 puertitas metálicas
+   (4 × 6), luces naranjas en la orilla, cúpula, antena y una guirnalda
+   con moño rojo. Abajo, en la plataforma, estamos nosotros dos, un
+   robotito y una navecita. Se dibuja en una cuadrícula de 120×156. */
+const S_W = 120, S_H = 156;
+const S_CX = 60, S_CY = 66, S_R = 58;
+const DOOR_W = 15, DOOR_H = 12, DOOR_GAP = 3;
+const PANEL_X = S_CX - (4 * DOOR_W + 3 * DOOR_GAP) / 2;   // 25.5
+const PANEL_Y = 22;
+// Posición de cada puertita — día 1 arriba a la izquierda
+const DOORS = Array.from({ length: DAYS }, (_, i) => ({
+  x: PANEL_X + (i % 4) * (DOOR_W + DOOR_GAP),
+  y: PANEL_Y + Math.floor(i / 4) * (DOOR_H + DOOR_GAP),
+}));
 
-/** Fila de botoncitos (studs) de un bloque de juguete. */
-function studs(x0, x1, y, color, lit, shade) {
+function stationSvg() {
+  const G = { out: INK, hi: '#c9cfdb', lit: '#a9b1c2', mid: '#8a93a6', dark: '#5d6577', deep: '#3d4352', line: '#6f788b' };
   let out = '';
-  for (let x = x0 + 1; x + 3 <= x1; x += 5) out += px(x - 1, y - 1, 5, 3, INK) + px(x, y, 3, 2, color) + px(x, y, 1, 2, lit) + px(x + 2, y, 1, 2, shade);
-  return out;
-}
+  const halfAt = (y) => { const d = y + 0.5 - S_CY; return d * d >= S_R * S_R ? 0 : Math.round(Math.sqrt(S_R * S_R - d * d)); };
 
-function buildingSvg() {
-  let out = '';
-  const bw = B_RIGHT - B_X;
-  // sombra del edificio
-  out += px(B_RIGHT + 1, FLOOR_TOP, 3, FLOORS * FLOOR_H + 22, 'rgba(0,0,0,.25)');
-
-  // --- techo: placa con botoncitos, nieve, chimenea y letrero de corazón ---
-  out += px(B_X + 52, 6, 10, 14, INK) + px(B_X + 53, 7, 8, 13, '#a8754f') + px(B_X + 53, 7, 2, 13, '#c89466') + px(B_X + 58, 7, 3, 13, '#7a5236');
-  out += px(B_X + 51, 4, 12, 4, INK) + px(B_X + 52, 5, 10, 2, '#ffffff');
-  const heart = ['.xx.xx.', 'xxxxxxx', 'xxxxxxx', '.xxxxx.', '..xxx..', '...x...'];
-  out += `<g class="adv-neon">${mapToRects(heart, B_X + 12, 9, { x: '#ff7eb6' })}</g>` + px(B_X + 15, 15, 1, 6, INK);
-  out += studs(B_X + 2, B_RIGHT - 2, 21, '#1c2f57', '#2f6fed', '#101b36');
-  out += px(B_X - 3, 22, bw + 6, 5, INK) + px(B_X - 2, 23, bw + 4, 3, '#1c2f57') + px(B_X - 2, 23, bw + 4, 1, '#2f6fed');
-  // nieve sobre el techo
-  for (let x = B_X - 2; x < B_RIGHT + 2; x++) out += px(x, 22 - ((x * 7) % 3 === 0 ? 1 : 0), 1, 1, '#ffffff');
-
-  // --- pisos de bloques ---
-  for (let f = 0; f < FLOORS; f++) {
-    const c = FLOOR_COLORS[f];
-    const y0 = FLOOR_TOP + f * FLOOR_H;
-    out += px(B_X - 1, y0, bw + 2, FLOOR_H, INK) + px(B_X, y0, bw, FLOOR_H - 1, c.base);
-    // ladrillos: hileras de 3 px con juntas escalonadas
-    for (let r = 0; r * 3 < FLOOR_H - 1; r++) {
-      const y = y0 + r * 3;
-      out += px(B_X, y + 2, bw, 1, c.line);
-      for (let x = B_X + ((r % 2) ? 4 : 0); x < B_RIGHT; x += 8) out += px(x, y, 1, 2, c.line);
+  // --- patas ---
+  const leg = (x0, x1, top, bottom) => {
+    let o = '';
+    for (let y = top; y <= bottom; y++) {
+      const t = (y - top) / (bottom - top);
+      const x = Math.round(x0 + (x1 - x0) * t);
+      o += px(x - 1, y, 7, 1, G.out) + px(x, y, 5, 1, G.mid) + px(x, y, 1, 1, G.lit) + px(x + 4, y, 1, 1, G.dark);
     }
-    out += px(B_X, y0, 2, FLOOR_H - 1, c.lit) + px(B_RIGHT - 3, y0, 3, FLOOR_H - 1, c.shade);
-    // cornisa entre pisos con botoncitos a los lados
-    out += px(B_X - 2, y0 + FLOOR_H - 1, bw + 4, 2, INK) + px(B_X - 1, y0 + FLOOR_H - 1, bw + 2, 1, '#f6ecdc');
-    out += px(B_X - 3, y0 + 4, 2, 3, INK) + px(B_X - 2, y0 + 5, 1, 1, c.lit) + px(B_RIGHT + 1, y0 + 4, 2, 3, INK) + px(B_RIGHT + 1, y0 + 5, 1, 1, c.shade);
+    return o;
+  };
+  out += leg(30, 18, 108, 140) + leg(86, 98, 108, 140) + leg(57, 57, 118, 140);
+
+  // --- esfera de bloques ---
+  for (let y = S_CY - S_R; y < S_CY + S_R; y++) {
+    const hw = halfAt(y);
+    if (!hw) continue;
+    const x0 = S_CX - hw, w = hw * 2;
+    out += px(x0 - 1, y, w + 2, 1, G.out);
+    // volumen: luz arriba a la izquierda, sombra abajo a la derecha (con tramado)
+    const shadeStart = Math.round(w * (0.62 - (y - S_CY) / (S_R * 4)));
+    out += px(x0, y, w, 1, G.mid);
+    out += px(x0, y, Math.round(w * 0.28), 1, G.lit);
+    if (y % 2) out += px(x0 + Math.round(w * 0.28), y, 1, 1, G.lit);
+    out += px(x0 + shadeStart, y, w - shadeStart, 1, G.dark);
+    if (y % 2 === 0) out += px(x0 + shadeStart - 1, y, 1, 1, G.dark);
+    out += px(x0 + w - 3, y, 3, 1, G.deep);
+    // juntas de los bloques: una línea cada 4 filas y juntas verticales escalonadas
+    if ((y - S_CY + 200) % 4 === 0) out += px(x0, y, w, 1, G.line);
+    else if ((y - S_CY + 200) % 4 === 2) for (let x = x0 + (((y >> 2) % 2) ? 3 : 7); x < x0 + w; x += 9) out += px(x, y - 1, 1, 3, G.line);
+  }
+  // bloques rojos de adorno (lado izquierdo) y placas con botoncitos
+  for (const [x, y] of [[8, 58], [8, 66], [11, 74]]) out += px(x - 1, y - 1, 9, 5, G.out) + px(x, y, 7, 3, '#d1495b') + px(x, y, 7, 1, '#e86b7b');
+  for (let x = 30; x < 92; x += 5) out += px(x, 12, 3, 2, G.hi) + px(x + 2, 12, 1, 2, G.dark);
+
+  // --- cúpula de arriba con ventanitas ---
+  out += px(40, 1, 40, 12, G.out) + px(41, 2, 38, 10, G.mid) + px(41, 2, 38, 2, G.lit) + px(72, 2, 7, 10, G.dark);
+  for (let x = 44; x < 76; x += 6) out += px(x, 6, 4, 4, G.out) + px(x + 1, 7, 2, 2, '#ffcf7a', ' class="adv-win"');
+  out += px(56, -6, 8, 8, G.out) + px(57, -5, 6, 6, G.mid) + px(59, -9, 2, 4, G.dark) + px(59, -10, 2, 1, '#e94b5b', ' class="adv-light"');
+
+  // --- antena parabólica ---
+  out += px(96, 14, 3, 12, G.out) + px(97, 14, 1, 12, G.mid);
+  const dish = ['..xxxx..', '.xyyyyx.', 'xyyyyyyx', 'xyyyyyyx', '.xyyyyx.', '..xxxx..'];
+  out += mapToRects(dish, 93, 6, { x: G.out, y: G.hi }) + px(99, 4, 1, 5, G.out) + px(99, 3, 1, 1, '#e94b5b', ' class="adv-light"');
+
+  // --- panel hundido donde van las puertitas ---
+  const pw = 4 * DOOR_W + 3 * DOOR_GAP, ph = 6 * DOOR_H + 5 * DOOR_GAP;
+  out += px(PANEL_X - 4, PANEL_Y - 4, pw + 8, ph + 8, G.out) + px(PANEL_X - 3, PANEL_Y - 3, pw + 6, ph + 6, '#2a2f3b');
+  out += px(PANEL_X - 3, PANEL_Y - 3, pw + 6, 1, '#1d212a') + px(PANEL_X - 3, PANEL_Y + ph + 2, pw + 6, 1, G.lit);
+
+  // --- luces naranjas por la orilla de la esfera ---
+  for (let k = 0; k < 22; k++) {
+    const ang = (k / 22) * Math.PI * 2;
+    const x = Math.round(S_CX + Math.cos(ang) * (S_R - 4));
+    const y = Math.round(S_CY + Math.sin(ang) * (S_R - 4));
+    if (y < 14 || (x > PANEL_X - 6 && x < PANEL_X + pw + 6 && y > PANEL_Y - 6 && y < PANEL_Y + ph + 6)) continue;
+    out += `<circle class="adv-halo" cx="${x + 1}" cy="${y + 1}" r="4" fill="url(#adv-orange)"/>`;
+    out += px(x - 1, y - 1, 4, 4, G.out) + `<rect class="adv-light" style="--d:${(k % 3) * 0.4}s" x="${x}" y="${y}" width="2" height="2" fill="#ffb347"/>`;
   }
 
-  // --- planta baja: puerta con corona, lámparas y escalón ---
-  const gy = FLOOR_TOP + FLOORS * FLOOR_H + 1;
-  out += px(B_X - 1, gy, bw + 2, 22, INK) + px(B_X, gy, bw, 21, '#f6ecdc');
-  for (let x = B_X; x < B_RIGHT; x += 6) out += px(x, gy, 1, 21, '#e5d6bd');
-  out += px(B_X, gy, bw, 2, '#d8c3a5');
-  const dx = 40, dw = 16;
-  out += px(dx - 2, gy + 3, dw + 4, 18, INK) + px(dx, gy + 4, dw, 17, '#d1495b') + px(dx, gy + 4, 2, 17, '#e86b7b') + px(dx + dw - 3, gy + 4, 3, 17, '#8e2433');
-  out += px(dx + dw / 2, gy + 4, 1, 17, INK) + px(dx + 5, gy + 12, 1, 2, '#e9b949') + px(dx + dw - 6, gy + 12, 1, 2, '#e9b949');
-  // corona navideña en la puerta
-  const wreath = ['..ggg..', '.g.r.g.', 'g.....g', 'g.....g', '.g...g.', '..grg..'];
-  out += mapToRects(wreath, dx + 1, gy + 5, { g: '#2f8a43', r: '#e94b5b' }) + mapToRects(wreath, dx + dw - 8, gy + 5, { g: '#2f8a43', r: '#e94b5b' });
-  // ventanitas de la planta baja (decorativas, con luz)
-  // dos a cada lado de la puerta, con aire entre ellas y la puerta
-  [B_X + 4, B_X + 16, B_RIGHT - 25, B_RIGHT - 13].forEach((x) => {
-    out += px(x - 1, gy + 6, 11, 10, INK) + px(x, gy + 7, 9, 8, '#ffcf7a', ' class="adv-win"') + px(x + 4, gy + 7, 1, 8, INK) + px(x, gy + 10, 9, 1, INK);
-  });
-  out += px(dx - 6, gy + 21, dw + 12, 2, INK) + px(dx - 5, gy + 21, dw + 10, 1, '#c9cfdb');
-  // placa verde de la base
-  out += px(0, gy + 22, B_W, 6, INK) + px(1, gy + 23, B_W - 2, 4, '#3fa34d') + px(1, gy + 23, B_W - 2, 1, '#6cc477');
-  for (let x = 2; x < B_W - 3; x += 5) out += px(x, gy + 21, 3, 2, '#3fa34d') + px(x, gy + 21, 1, 1, '#6cc477');
+  // --- guirnalda con luces y moño rojo bajo el panel ---
+  const gy = PANEL_Y + ph + 6;
+  const lc = ['#e94b5b', '#e9b949', '#7fb2ff', '#ff7eb6'];
+  for (let x = PANEL_X - 6, k = 0; x < PANEL_X + pw + 6; x += 2, k++) {
+    const y = gy + Math.round(Math.sin(((x - PANEL_X + 6) / (pw + 12)) * Math.PI) * 3);
+    out += px(x, y, 2, 2, k % 2 ? '#2f8a43' : '#1f6a37');
+    if (k % 3 === 0) out += `<rect class="adv-light" style="--d:${(k % 4) * 0.3}s" x="${x}" y="${y - 1}" width="1" height="1" fill="${lc[k % 4]}"/>`;
+  }
+  const bow = [
+    'xxx.....xxx',
+    'xrrx...xrrx',
+    'xrhrx.xrhrx',
+    'xrrrrxrrrrx',
+    'xrrrxkxrrrx',
+    '.xxxxkxxxx.',
+    '...xrkrx...',
+    '..xrx.xrx..',
+    '..xx...xx..',
+  ];
+  out += mapToRects(bow, S_CX - 5, gy - 1, { x: INK, r: '#e94b5b', h: '#ff9aa6', k: '#a8243a' });
 
-  // --- luces navideñas en zigzag por las orillas del edificio ---
-  const lc = ['#e94b5b', '#e9b949', '#3fa34d', '#7fb2ff', '#ff7eb6'];
-  let n = 0;
-  for (let x = B_X - 2; x <= B_RIGHT + 2; x += 3) {
-    const y = 27 + ((n % 2) ? 1 : 0);
-    out += `<rect class="adv-light" style="--d:${(n % 3) * 0.4}s" x="${x}" y="${y}" width="1" height="2" fill="${lc[n % lc.length]}"/>`;
-    n++;
-  }
-  for (let y = 30; y < gy; y += 4) {
-    for (const x of [B_X - 2, B_RIGHT + 1]) {
-      out += `<rect class="adv-light" style="--d:${(n % 3) * 0.4}s" x="${x}" y="${y}" width="1" height="1" fill="${lc[n % lc.length]}"/>`;
-      n++;
-    }
-  }
-  // humo de la chimenea
-  out += `<g class="adv-smoke" shape-rendering="auto"><circle cx="${B_X + 57}" cy="2" r="2" fill="#dbe9ff"/><circle cx="${B_X + 60}" cy="-2" r="1.6" fill="#dbe9ff"/></g>`;
-  return `<svg class="adv-building" viewBox="0 0 ${B_W} ${B_H}" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
+  // --- plataforma de bloques ---
+  out += px(0, 140, S_W, 16, G.out) + px(0, 141, S_W, 15, G.dark) + px(0, 141, S_W, 2, G.mid);
+  for (let x = 2; x < S_W; x += 6) out += px(x, 139, 3, 2, G.mid) + px(x, 139, 1, 1, G.hi);
+  for (let x = 4, k = 0; x < S_W; x += 11, k++) out += px(x, 146 + (k % 2) * 4, 6, 1, G.deep);
+  for (const x of [8, 36, 84, 112]) out += `<circle class="adv-halo" cx="${x + 1}" cy="148" r="5" fill="url(#adv-orange)"/>` + px(x - 1, 146, 4, 4, INK) + px(x, 147, 2, 2, '#ffb347', ' class="adv-light"');
+
+  // --- nosotros dos tomados de la mano, con corazón ---
+  const person = (x, hair, long) => {
+    let o = '';
+    o += px(x, 124, 6, 6, INK) + px(x + 1, 125, 4, 4, '#e8b48a');                 // cara
+    o += px(x, 122, 6, 3, hair) + (long ? px(x - 1, 124, 2, 7, hair) + px(x + 5, 124, 2, 7, hair) : '');
+    o += px(x + 1, 126, 1, 1, INK) + px(x + 4, 126, 1, 1, INK) + px(x + 2, 128, 2, 1, '#c2457f');
+    o += px(x - 1, 130, 8, 7, INK) + px(x, 131, 6, 5, '#f6ecdc') + px(x + 2, 132, 2, 2, '#d1495b'); // traje blanco
+    o += px(x, 136, 6, 4, INK) + px(x + 1, 136, 1, 3, '#dbe9ff') + px(x + 4, 136, 1, 3, '#dbe9ff');
+    return o;
+  };
+  out += person(48, '#4a3222', false) + person(64, '#6f3b1f', true) + px(54, 133, 10, 2, INK) + px(55, 133, 8, 1, '#e8b48a');
+  const heart = ['.x.x.', 'xxxxx', '.xxx.', '..x..'];
+  out += `<g class="adv-neon">${mapToRects(heart, 57, 115, { x: '#ff7eb6' })}</g>`;
+
+  // --- robotito ---
+  out += px(98, 124, 10, 16, INK) + px(99, 125, 8, 14, '#f6ecdc') + px(99, 125, 8, 4, '#7fb2ff') + px(101, 126, 2, 2, INK)
+       + px(99, 131, 8, 1, '#2f6fed') + px(100, 133, 2, 3, '#2f6fed') + px(96, 129, 2, 9, INK) + px(108, 129, 2, 9, INK)
+       + px(104, 126, 1, 1, '#e94b5b', ' class="adv-light"');
+
+  // --- navecita estacionada ---
+  out += px(6, 128, 24, 5, INK) + px(7, 129, 22, 3, '#f6ecdc') + px(7, 129, 22, 1, '#ffffff') + px(22, 129, 5, 2, '#7fb2ff')
+       + px(10, 124, 3, 5, INK) + px(10, 132, 3, 5, INK) + px(4, 128, 3, 5, INK) + px(4, 129, 2, 3, '#e94b5b')
+       + px(16, 133, 2, 7, INK);
+
+  return `<svg class="adv-station" viewBox="0 0 ${S_W} ${S_H}" shape-rendering="crispEdges" aria-hidden="true">
+      <defs><radialGradient id="adv-orange"><stop offset="0" stop-color="#ffb347" stop-opacity=".7"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>
+      ${out}</svg>`;
 }
 
-/** Ventana de un día: marco blanco, vidrio y cortinitas. */
-function windowSvg(state) {
-  const glass = { locked: '#1c2f57', expired: '#1c2f57', today: '#ffe27a', late: '#ffcf7a', opened: '#ffcf7a' }[state];
-  const closed = state === 'locked' || state === 'expired';
-  let out = px(0, 0, WIN_W, WIN_H, INK) + px(1, 1, WIN_W - 2, WIN_H - 2, '#f6ecdc');
-  out += px(2, 2, WIN_W - 4, WIN_H - 5, glass, closed ? '' : ' class="adv-glass"');
-  if (!closed) out += px(2, 2, WIN_W - 4, 2, '#fff3c4');
-  // cortinas: cerradas cubren el vidrio; abiertas quedan recogidas a los lados
-  const cw = closed ? 4 : 2;
-  out += `<g class="adv-curtain adv-curtain-l">${px(2, 2, cw, WIN_H - 5, '#ff7eb6')}${px(2 + cw - 1, 2, 1, WIN_H - 5, '#c2457f')}</g>`;
-  out += `<g class="adv-curtain adv-curtain-r">${px(WIN_W - 2 - cw, 2, cw, WIN_H - 5, '#ff7eb6')}${px(WIN_W - 2 - cw, 2, 1, WIN_H - 5, '#c2457f')}</g>`;
-  out += px(2, 2, WIN_W - 4, 1, '#c2457f'); // barra de la cortina
-  // repisa con nieve
-  out += px(0, WIN_H - 3, WIN_W, 3, INK) + px(1, WIN_H - 2, WIN_W - 2, 1, '#ffffff');
-  if (closed) out += px(5, 3, 3, 1, INK) + px(5, 3, 1, 3, INK) + px(7, 3, 1, 3, INK) + px(4, 5, 5, 4, INK) + px(5, 6, 3, 2, '#e9b949') + px(6, 6, 1, 1, INK);
-  return `<svg class="adv-win-svg" viewBox="0 0 ${WIN_W} ${WIN_H}" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
-}
-
-/* ---------- fondo: ciudad de arena navideña en pixel art ----------
-   Cuadrícula de 160×110. Capas: acantilados lejanos, torres y murallas
-   de arena con puertas iluminadas, guirnaldas de luces, pinitos, faroles
-   y dunas. Cada capa se mueve distinto al deslizar (efecto parallax). */
+/* ---------- fondo: espacio con planetas y una navecita volando ---------- */
 function sceneSvg() {
-  const R = (x, y, w, h, f, cls = '') => `<rect${cls ? ` class="${cls}"` : ''} x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
-  const SAND = '#d9a86a', SAND_LIT = '#f0c88c', SAND_SHADE = '#a8754f', SAND_DARK = '#7a5236';
-  const GLOW = '#ffcf7a', GLOW_IN = '#fff1c8';
-
-  // Torre con pisos que se van angostando y punta
-  const tower = (x, base, w, h) => {
-    let out = '';
-    let y = base, cw = w, cx = x;
-    const steps = 4;
-    for (let k = 0; k < steps && cw > 2; k++) {
-      const th = Math.round(h / steps);
-      out += R(cx - 1, y - th - 1, cw + 2, th + 1, INK) + R(cx, y - th, cw, th, SAND) + R(cx, y - th, 1, th, SAND_LIT) + R(cx + cw - 2, y - th, 2, th, SAND_SHADE);
-      out += R(cx - 1, y - th, cw + 2, 1, '#e94b5b', 'adv-garl'); // franja de lucecitas
-      if (cw > 5) out += R(cx + Math.floor(cw / 2) - 1, y - th + 3, 2, 3, GLOW, 'adv-win');
-      y -= th; cx += 1; cw -= 2;
-    }
-    out += R(cx + Math.floor(cw / 2) - 1, y - 6, 2, 6, SAND_SHADE) + R(cx + Math.floor(cw / 2), y - 9, 1, 3, SAND_DARK);
-    return out;
-  };
-  // Arco iluminado (puerta)
-  const arch = (x, y, w, h) => R(x - 1, y - 1, w + 2, h + 1, SAND_DARK) + R(x + 1, y - 2, w - 2, 1, SAND_DARK)
-    + R(x, y, w, h, GLOW) + R(x + 1, y - 1, w - 2, 1, GLOW) + R(x + 2, y + 2, w - 4, h - 2, GLOW_IN) + R(x + 2, y + h - 4, w - 4, 4, '#8a5a35');
-  // Pinito navideño
-  const pine = (x, base, h) => {
-    let out = R(x - 1, base - 2, 2, 2, '#4a3222');
-    for (let r = 0; r < h; r++) { const hw = Math.max(1, Math.round((r / h) * (h / 2.4))); out += R(x - hw, base - 2 - h + r, hw * 2, 1, r % 3 === 0 ? '#1f6332' : '#2f8a43'); }
-    const lights = ['#ff7eb6', '#e9b949', '#7fb2ff', '#e94b5b'];
-    for (let r = 3; r < h; r += 3) out += R(x - Math.round((r / h) * (h / 2.4)) + ((r * 7) % 3), base - 2 - h + r, 1, 1, lights[r % 4], 'adv-light');
-    out += R(x - 1, base - h - 4, 2, 2, '#ffe27a', 'adv-light');
-    return out;
-  };
-  // Farol de vidrio con brillo
-  const lantern = (x, base) => `<circle class="adv-halo" cx="${x + 2}" cy="${base - 6}" r="9" fill="url(#adv-glow)"/>`
-    + R(x - 1, base - 3, 6, 3, SAND_DARK) + R(x, base - 10, 4, 7, GLOW_IN) + R(x + 1, base - 12, 2, 2, GLOW) + R(x, base - 10, 1, 7, '#ffffff');
-
-  // Guirnalda colgando entre dos puntos (bombillas que parpadean)
-  const garland = (x1, y1, x2, y2, sag, offset = 0) => {
-    const colors = ['#e94b5b', '#e9b949', '#3fa34d', '#ff7eb6', '#7fb2ff'];
-    let out = `<path d="M${x1} ${y1} Q${(x1 + x2) / 2} ${Math.max(y1, y2) + sag} ${x2} ${y2}" stroke="#3a2a22" stroke-width=".5" fill="none" shape-rendering="auto"/>`;
-    const n = Math.max(4, Math.round(Math.abs(x2 - x1) / 4));
-    for (let k = 1; k < n; k++) {
-      const t = k / n;
-      const qx = (1 - t) ** 2 * x1 + 2 * (1 - t) * t * ((x1 + x2) / 2) + t * t * x2;
-      const qy = (1 - t) ** 2 * y1 + 2 * (1 - t) * t * (Math.max(y1, y2) + sag) + t * t * y2;
-      out += `<rect class="adv-light" style="--d:${((k + offset) % 3) * .45}s" x="${Math.round(qx)}" y="${Math.round(qy) + 1}" width="1" height="1" fill="${colors[(k + offset) % colors.length]}"/>`;
-    }
-    return out;
-  };
-
-  // --- capa lejana: mesetas y acantilados ---
-  const far = `<g class="adv-layer" data-depth=".18">
-      <path d="M0 62 L6 50 L14 48 L18 38 L26 36 L30 46 L40 48 L44 56 L60 58 L66 44 L74 42 L80 54 L96 56 L104 40 L110 34 L118 36 L122 48 L136 50 L142 42 L152 40 L160 46 L160 110 L0 110 Z" fill="#4a3150"/>
-      <path d="M0 70 L10 62 L22 64 L34 58 L48 66 L62 62 L80 68 L98 60 L114 64 L130 58 L146 64 L160 60 L160 110 L0 110 Z" fill="#5d3d55"/>
-    </g>`;
-
-  // --- ciudad: torres, cúpula, muralla con almenas y puertas ---
-  let city = '';
-  city += tower(8, 78, 12, 42) + tower(22, 78, 10, 52) + tower(34, 78, 12, 36);
-  city += tower(128, 78, 12, 40) + tower(144, 78, 10, 30);
-  // cúpula grande
-  const dome = [[96, 54, 20], [94, 56, 24], [92, 58, 28], [91, 60, 30], [90, 62, 32], [90, 64, 32], [89, 66, 34], [89, 68, 34]];
-  for (const [x, y, w] of dome) city += R(x - 1, y - 1, w + 2, 2, INK);
-  for (const [x, y, w] of dome) city += R(x, y, w, 2, SAND) + R(x, y, 3, 2, SAND_LIT) + R(x + w - 5, y, 5, 2, SAND_SHADE);
-  city += R(105, 50, 2, 4, SAND_SHADE) + R(105, 47, 2, 2, '#ffe27a', 'adv-light');
-  city += garland(90, 64, 123, 64, 3, 2);
-  // muralla
-  city += R(0, 69, 160, 1, INK) + R(0, 70, 160, 20, SAND) + R(0, 70, 160, 1, SAND_LIT) + R(0, 86, 160, 4, SAND_SHADE);
-  for (let x = 0; x < 160; x += 6) city += R(x, 66, 3, 4, SAND) + R(x, 65, 3, 1, INK) + R(x + 2, 66, 1, 4, SAND_SHADE);
-  // texturita de bloques
-  for (let x = 3, k = 0; x < 160; x += 9, k++) city += R(x, 74 + (k % 3) * 4, 4, 1, SAND_SHADE);
-  city += arch(12, 76, 9, 14) + arch(46, 74, 12, 16) + arch(100, 75, 11, 15) + arch(138, 77, 8, 13);
-  // guirnaldas entre torres y sobre la muralla
-  city += garland(14, 46, 27, 36, 6, 0) + garland(27, 36, 40, 50, 6, 1) + garland(40, 50, 60, 66, 8, 2) + garland(0, 67, 46, 67, 5, 3)
-        + garland(60, 67, 100, 67, 4, 1) + garland(110, 67, 133, 44, 6, 4) + garland(133, 44, 149, 54, 5, 0);
-  // pinitos sobre la muralla
-  city += pine(64, 66, 18) + pine(122, 66, 14) + pine(4, 66, 12);
-
-  // --- primer plano: dunas, faroles, rocas ---
-  const front = `<g class="adv-layer" data-depth="0">
-      ${R(0, 90, 160, 20, '#c8935b')}
-      <path d="M0 92 Q20 88 40 92 T80 91 T120 93 T160 90 L160 110 L0 110 Z" fill="#e2b47a" shape-rendering="auto"/>
-      <path d="M0 99 Q30 95 60 99 T120 98 T160 100 L160 110 L0 110 Z" fill="#f0c88c" shape-rendering="auto"/>
-      ${R(18, 96, 10, 1, '#d29d63')}${R(70, 102, 14, 1, '#d29d63')}${R(122, 97, 12, 1, '#d29d63')}
-      ${lantern(6, 98)}${lantern(150, 98)}
-      ${R(140, 92, 8, 4, '#8a5a35')}${R(142, 90, 5, 2, '#a8754f')}${R(12, 93, 6, 3, '#8a5a35')}
-    </g>`;
-
-  return `<svg class="adv-scene-svg" viewBox="0 0 160 110" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges" aria-hidden="true">
-      <defs><radialGradient id="adv-glow"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".75"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient></defs>
-      ${far}
-      <g class="adv-layer" data-depth=".08">${city}</g>
-      ${front}
-    </svg>`;
+  const R = (x, y, w, h, f, extra = '') => px(x, y, w, h, f, extra);
+  const sv = (cls, vb, body) => `<svg class="adv-sprite ${cls}" viewBox="${vb}" shape-rendering="crispEdges" aria-hidden="true">${body}</svg>`;
+  // planeta con anillo (arriba a la izquierda) y planeta azul grande (abajo a la derecha)
+  const ringed = sv('adv-p-ring', '0 0 32 20', `
+      <ellipse cx="16" cy="10" rx="15" ry="4" fill="none" stroke="#e9b949" stroke-width="1.5"/>
+      <circle cx="16" cy="10" r="7" fill="#c98a5a" stroke="${INK}" stroke-width="1"/>
+      <path d="M10 8 H22 M9 11 H23" stroke="#f0c88c" stroke-width="1"/>
+      <path d="M2 11 Q16 16 30 9" stroke="#e9b949" stroke-width="1.5" fill="none"/>`);
+  const blue = sv('adv-p-blue', '0 0 40 40', `
+      <circle cx="20" cy="20" r="18" fill="#2f5bb8" stroke="${INK}" stroke-width="1"/>
+      <path d="M5 14 Q20 10 35 15 M3 23 Q18 19 37 25 M7 31 Q20 28 33 32" stroke="#5b8ff5" stroke-width="2.5" fill="none"/>
+      <circle cx="14" cy="13" r="6" fill="#bcd6ff" opacity=".25"/>`);
+  const ship = sv('adv-ship', '0 0 26 12', `
+      ${R(9, 4, 14, 4, INK)}${R(10, 5, 12, 2, '#c9cfdb')}${R(19, 5, 3, 1, '#7fb2ff')}${R(12, 1, 3, 4, INK)}${R(12, 8, 3, 3, INK)}
+      ${R(3, 5, 6, 2, '#ffb347', ' class="adv-light"')}${R(0, 5, 3, 2, '#e94b5b')}`);
+  return `<div class="adv-layer" data-depth=".18">${ringed}</div><div class="adv-layer" data-depth=".1">${blue}</div>${ship}`;
 }
 
 export async function initAdviento({ toast, audio, openCoupon, onSeason }) {
@@ -326,7 +259,7 @@ export async function initAdviento({ toast, audio, openCoupon, onSeason }) {
   const [content] = await Promise.all([loadContent(), syncClock()]);
   const { year, byDay } = content;
 
-  // Fondo de la ciudad navideña + parallax al deslizar
+  // Fondo del espacio + parallax al deslizar
   const sceneEl = $('#adviento-scene');
   if (sceneEl) sceneEl.innerHTML = sceneSvg();
   const layers = sceneEl ? [...sceneEl.querySelectorAll('.adv-layer')] : [];
@@ -362,25 +295,26 @@ export async function initAdviento({ toast, audio, openCoupon, onSeason }) {
       opened: `Día ${day}, abierto: ${info.titulo || ''}`,
       expired: `Día ${day}, ya cerró`,
     }[state]);
-    // Ventanas del edificio (una por día)
-    const windows = WINDOWS.map(({ x, y }, i) => {
+    // Puertitas de la estación (una por día)
+    const doors = DOORS.map(({ x, y }, i) => {
       const day = i + 1;
       const state = states[i];
       const info = byDay.get(day) || {};
-      const key = `w${day}`;
+      const key = `d${day}`;
+      const locked = state === 'locked' || state === 'expired';
       const sparks = Array.from({ length: 8 }, (_, k) => `<i style="--k:${k}"></i>`).join('');
       return `
-        <button type="button" class="adv-stop adv-window is-${state}${seen.has(key) ? ' is-in' : ''}" data-day="${day}" data-key="${key}"
-                style="left:${(x / B_W) * 100}%;top:${(y / B_H) * 100}%;--n:${i}" aria-label="${escapeHtml(labelOf(state, day, info))}">
-          ${windowSvg(state)}
-          ${state === 'opened' ? `<span class="adv-win-emoji" aria-hidden="true">${escapeHtml(info.emoji || '⭐')}</span>` : ''}
+        <button type="button" class="adv-stop adv-door is-${state}${seen.has(key) ? ' is-in' : ''}" data-day="${day}" data-key="${key}"
+                style="left:${(x / S_W) * 100}%;top:${(y / S_H) * 100}%;--n:${i}" aria-label="${escapeHtml(labelOf(state, day, info))}">
+          <span class="adv-door-in" aria-hidden="true">${state === 'opened' ? escapeHtml(info.emoji || '⭐') : ''}</span>
+          <span class="adv-door-leaf" aria-hidden="true"><b>${day}</b>${locked ? '<i class="adv-door-lock"></i>' : ''}</span>
+          ${state === 'opened' ? `<span class="adv-door-tag" aria-hidden="true">${day}</span>` : ''}
           ${state === 'today' ? '<span class="adv-hearts" aria-hidden="true"><i>♥</i><i>♥</i><i>♥</i></span>' : ''}
-          <span class="adv-plaque" aria-hidden="true">${day}</span>
           <span class="adv-shards" aria-hidden="true">${sparks}</span>
         </button>`;
     }).join('');
 
-    root.innerHTML = `<div class="adv-tower">${buildingSvg()}${windows}</div>`;
+    root.innerHTML = `<div class="adv-tower">${stationSvg()}${doors}</div>`;
 
     // Puntito en la pestaña cuando hay algo por abrir
     $('#adviento-dot').hidden = pending === 0;
