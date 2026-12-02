@@ -246,6 +246,7 @@ const DEFAULT_STATE = () => ({
   penalty: 0,       // partidas de arcade con penalización anti-trampas pendientes
   logros: null,     // insignias, potenciadores y castigos (lo maneja js/logros.js)
   chess: null,      // modo ajedrez: elo, metas, pequeñas victorias (lo maneja js/chess.js)
+  advent: {},       // calendario de adviento: { 'AAAA-D': fecha ISO en que se abrió la puerta }
   taskCats: [
     { id: 'universidad', name: 'Universidad', tasks: [] },
     { id: 'ajedrez', name: 'Ajedrez', tasks: [] },
@@ -613,6 +614,40 @@ class Store {
     if (!task) return;
     task.done = done ?? !task.done;
     this.#save();
+  }
+
+  /* ---------- calendario de adviento ---------- */
+  adventOpened(key) { return Boolean(this.state.advent?.[key]); }
+
+  /**
+   * Abre una puerta del calendario y entrega su premio (una sola vez).
+   * premio: { tipo: 'tickets', cantidad } | { tipo: 'cupon', emoji, titulo, nota } | null
+   * Devuelve { tickets, coupon } con lo entregado, o null si ya estaba abierta.
+   */
+  openAdventDoor(key, premio) {
+    if (!this.state.advent || typeof this.state.advent !== 'object') this.state.advent = {};
+    if (this.state.advent[key]) return null;
+    this.state.advent[key] = new Date().toISOString();
+    const result = { tickets: 0, coupon: null };
+    if (premio?.tipo === 'tickets') {
+      const n = Math.max(0, Math.min(10, Math.floor(Number(premio.cantidad) || 0)));
+      this.state.tickets += n;
+      result.tickets = n;
+    } else if (premio?.tipo === 'cupon' && premio.titulo) {
+      const coupon = {
+        code: `ADV-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+        couponId: `adviento-${key}`,
+        title: String(premio.titulo),
+        note: String(premio.nota || 'Regalo del calendario de adviento.'),
+        emoji: String(premio.emoji || '🎁'),
+        date: new Date().toISOString(),
+        redeemed: false,
+      };
+      this.state.owned.unshift(coupon);
+      result.coupon = coupon;
+    }
+    this.#save();
+    return result;
   }
 
   redeem(code) {

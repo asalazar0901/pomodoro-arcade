@@ -819,3 +819,308 @@ body[data-modo="ajedrez"] .walker { background-image: url("/assets/caballito_aje
 }
 
 .registro-aviso { margin: 8px 0 0; padding: 6px 10px; border: 2px dashed var(--blue); background: var(--blue-pale); color: var(--navy); font-size: 18px; text-align: center; }
+
+/* ======================= CALENDARIO DE ADVIENTO =======================
+   Cuadrícula de 24 regalos azul/rosa/café sobre un cielo de galaxia
+   (Star Wars) con nieve pixelada. Al deslizar, los regalos aparecen
+   uno tras otro. js/adviento.js arma la cuadrícula. */
+:root {
+  --pink: #ff7eb6;
+  --pink-pale: #ffd6e8;
+  --pink-dark: #c2457f;
+  --saber: #6fd3ff;
+}
+
+.tab-adviento { position: relative; }
+/* Con la pestaña de adviento visible hay 6 pestañas: 3 + 3 en celular, 6 en escritorio */
+.tabs:has(.tab-adviento:not([hidden])) .tab { grid-column: span 2; }
+@media (min-width: 640px) {
+  .tabs:has(.tab-adviento:not([hidden])) { grid-template-columns: repeat(6, 1fr); }
+  .tabs:has(.tab-adviento:not([hidden])) .tab { grid-column: auto; }
+}
+.tab-adviento:not(.is-active) { background: linear-gradient(180deg, var(--navy-2), #4a2a55); color: var(--pink-pale); }
+.adv-dot {
+  position: absolute; top: -6px; right: -6px; width: 14px; height: 14px;
+  background: var(--pink); border: 3px solid var(--ink);
+  animation: adv-blink 1s steps(2) infinite;
+}
+
+.adv-world {
+  position: relative; overflow: hidden; margin-bottom: 12px;
+  border: var(--px) solid var(--ink); box-shadow: var(--px) var(--px) 0 0 rgba(0, 0, 0, .45);
+  background:
+    radial-gradient(circle at 20% 12%, rgba(255, 126, 182, .22), transparent 40%),
+    radial-gradient(circle at 85% 40%, rgba(127, 178, 255, .18), transparent 45%),
+    linear-gradient(180deg, #050816 0%, #0d1530 25%, #1c1f4a 50%, #3a2a5c 70%, #6b3f62 85%, #a3627a 100%);
+  padding: 16px 12px 8px;
+}
+
+/* --- cielo: estrellitas fijas que titilan, estrella fugaz y Estrella de la Muerte --- */
+.adv-sky {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+    radial-gradient(2px 2px at 90px 120px, #ffd6e8, transparent),
+    radial-gradient(2px 2px at 160px 60px, #fff, transparent),
+    radial-gradient(1px 1px at 230px 170px, #dbe9ff, transparent),
+    radial-gradient(2px 2px at 300px 20px, #fff, transparent),
+    radial-gradient(1px 1px at 50px 220px, #ffd6e8, transparent);
+  background-size: 340px 260px;
+}
+/* vía láctea: franja diagonal de polvo de estrellas rosado y azul */
+.adv-milkyway {
+  position: absolute; left: -30%; right: -30%; top: 4%; height: 34%;
+  transform: rotate(-18deg);
+  background:
+    radial-gradient(1px 1px at 12% 40%, #fff, transparent), radial-gradient(1px 1px at 27% 62%, #fff, transparent),
+    radial-gradient(1px 1px at 41% 35%, #ffd6e8, transparent), radial-gradient(1px 1px at 55% 58%, #fff, transparent),
+    radial-gradient(1px 1px at 68% 44%, #dbe9ff, transparent), radial-gradient(1px 1px at 82% 55%, #fff, transparent),
+    radial-gradient(ellipse 60% 30% at 50% 50%, rgba(255, 214, 232, .28), transparent 70%),
+    radial-gradient(ellipse 45% 22% at 38% 48%, rgba(127, 178, 255, .28), transparent 70%),
+    radial-gradient(ellipse 30% 14% at 62% 52%, rgba(255, 255, 255, .18), transparent 70%);
+  filter: blur(.3px);
+}
+/* dos lunas, como en un planeta desértico de una galaxia lejana */
+.adv-moon { position: absolute; border-radius: 50%; border: 3px solid var(--ink); }
+.adv-moon-1 {
+  top: 14px; right: 16px; width: 34px; height: 34px;
+  background: radial-gradient(circle at 35% 35%, #fff8e6, #f0c88c 70%);
+  box-shadow: 0 0 0 5px rgba(255, 207, 122, .14), 0 0 22px 6px rgba(255, 207, 122, .3);
+}
+.adv-moon-2 {
+  top: 54px; right: 58px; width: 16px; height: 16px;
+  background: radial-gradient(circle at 35% 35%, #ffe9f3, #ff9ec8 75%);
+  box-shadow: 0 0 14px 3px rgba(255, 126, 182, .3);
+}
+
+.adv-twinkle {
+  position: absolute; left: var(--x); top: var(--y); width: 4px; height: 4px; background: #fff;
+  box-shadow: 4px 0 0 #fff8, -4px 0 0 #fff8, 0 4px 0 #fff8, 0 -4px 0 #fff8;
+  animation: adv-blink 1.6s steps(2) infinite; animation-delay: var(--d, 0s);
+}
+.adv-shooting {
+  position: absolute; top: 70px; left: -60px; width: 50px; height: 3px;
+  background: linear-gradient(90deg, transparent, var(--pink-pale), #fff);
+  transform: rotate(-12deg);
+  animation: adv-shoot 7s linear infinite;
+}
+
+/* --- nieve pixelada: dos capas a distinta velocidad --- */
+.adv-snow, .adv-snow::after {
+  position: absolute; left: 0; right: 0; top: 0; height: 100%; pointer-events: none; z-index: 3;
+  background-image: radial-gradient(#fff 0 1.5px, transparent 2px), radial-gradient(#ffd6e8 0 1.5px, transparent 2px);
+  background-size: 90px 110px, 130px 150px;
+  background-position: 0 0, 40px 60px;
+  animation: adv-snow 10s linear infinite;
+  opacity: .8;
+}
+.adv-snow::after {
+  content: ""; background-size: 60px 80px, 170px 190px; background-position: 20px 10px, 80px 30px;
+  animation-duration: 16s; opacity: .5;
+}
+@keyframes adv-snow { from { background-position-y: 0, 60px; } to { background-position-y: 110px, 210px; } }
+.adv-snow::after { animation-name: adv-snow-2; }
+@keyframes adv-snow-2 { from { background-position-y: 10px, 30px; } to { background-position-y: 90px, 220px; } }
+
+/* --- marcador --- */
+.adv-hud { position: relative; z-index: 4; text-align: center; margin: 0 40px 6px; }
+.adv-crawl { font-size: 18px; color: var(--saber); margin: 0 0 6px; font-style: italic; }
+.adv-count {
+  font-family: var(--font-pixel); font-size: 11px; line-height: 1.6; color: var(--warn); margin: 0 0 12px;
+  text-shadow: 2px 2px 0 var(--ink), 0 0 10px rgba(233, 185, 73, .5);
+}
+.adv-saber { display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; max-width: 320px; }
+.adv-hilt {
+  flex: none; width: 46px; height: 14px; border: 3px solid var(--ink);
+  background: repeating-linear-gradient(90deg, #9aa3b5 0 6px, #4b5263 6px 9px);
+}
+.adv-blade { flex: 1; height: 10px; background: rgba(255, 255, 255, .08); border-radius: 0 6px 6px 0; overflow: hidden; }
+.adv-blade-fill {
+  display: block; height: 100%; width: 0; background: #e9fbff; border-radius: 0 6px 6px 0;
+  box-shadow: 0 0 6px 2px var(--saber), 0 0 14px 4px rgba(111, 211, 255, .6);
+  transition: width .6s steps(10);
+}
+.adv-progress { font-size: 19px; color: var(--pink-pale); margin: 0 0 4px; }
+
+/* --- estación espacial de bloques con 24 puertitas --- */
+.adv-map { position: relative; z-index: 2; padding: 26px 0 14px; }
+.adv-light { animation: adv-blink 1.4s steps(2) infinite; animation-delay: var(--d); }
+.adv-tower { position: relative; width: 100%; max-width: 480px; margin: 0 auto; aspect-ratio: 120 / 156; }
+.adv-station { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(5px 5px 0 rgba(0, 0, 0, .35)); }
+.adv-neon { animation: adv-neon 2s steps(2) infinite; }
+@keyframes adv-neon { 50% { filter: brightness(1.5) drop-shadow(0 0 2px #ff7eb6); } 75% { opacity: .55; } }
+
+/* cada puertita es un botón encima del dibujo; la hoja de metal gira como puerta de verdad */
+.adv-stop {
+  position: absolute; width: calc(15 / 120 * 100%); aspect-ratio: 15 / 12; padding: 0; border: 0; background: none; z-index: 3;
+  perspective: 220px;
+  /* entrada al deslizar: aparecen una tras otra */
+  opacity: 0; transform: translateY(8px) scale(.7);
+  transition: transform .35s steps(4), opacity .25s steps(3);
+  transition-delay: calc(var(--n) * 35ms);
+}
+.adv-stop.is-in { opacity: 1; transform: none; }
+.adv-door-in {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: clamp(13px, 4.4vw, 24px); line-height: 1;
+  background: radial-gradient(circle at 50% 45%, #fff3c4, #ffcf7a 55%, #b5733a);
+  border: 2px solid var(--ink);
+}
+.adv-door-leaf {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  transform-origin: 0 50%; transform-style: preserve-3d; backface-visibility: hidden;
+  transition: transform .55s steps(6);
+  border: 2px solid var(--ink);
+  background:
+    radial-gradient(circle at 12% 18%, #3d4352 0 1.5px, transparent 2px),
+    radial-gradient(circle at 88% 18%, #3d4352 0 1.5px, transparent 2px),
+    radial-gradient(circle at 12% 82%, #3d4352 0 1.5px, transparent 2px),
+    radial-gradient(circle at 88% 82%, #3d4352 0 1.5px, transparent 2px),
+    linear-gradient(180deg, #b7bfcd 0%, #9aa3b5 48%, #7d869a 100%);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, .45), inset -2px -2px 0 rgba(0, 0, 0, .3);
+}
+.adv-door-leaf b {
+  font-family: var(--font-pixel); font-weight: 400; font-size: clamp(8px, 2.6vw, 14px); line-height: 1;
+  color: #f6f7fb; text-shadow: 1px 1px 0 var(--ink), -1px 0 0 var(--ink), 0 -1px 0 var(--ink), 1px 0 0 var(--ink);
+}
+/* candadito en la esquina de las puertas bloqueadas */
+.adv-door-lock {
+  position: absolute; right: 2px; bottom: 2px; width: 7px; height: 5px;
+  background: #e9b949; border: 1px solid var(--ink);
+}
+.adv-door-lock::before {
+  content: ""; position: absolute; left: 1px; bottom: 100%; width: 3px; height: 3px;
+  border: 1px solid var(--ink); border-bottom: 0;
+}
+.adv-stop.is-expired .adv-door-leaf { filter: grayscale(1) brightness(.7); }
+
+/* hoy: puerta dorada que brilla y parpadea, con corazones */
+.adv-stop.is-today .adv-door-leaf {
+  background:
+    radial-gradient(circle at 12% 18%, #a87a1c 0 1.5px, transparent 2px),
+    radial-gradient(circle at 88% 18%, #a87a1c 0 1.5px, transparent 2px),
+    radial-gradient(circle at 12% 82%, #a87a1c 0 1.5px, transparent 2px),
+    radial-gradient(circle at 88% 82%, #a87a1c 0 1.5px, transparent 2px),
+    linear-gradient(180deg, #fff3c4 0%, #e9b949 55%, #c8952a 100%);
+  animation: adv-doorglow 1s steps(2) infinite;
+}
+@keyframes adv-doorglow { 50% { filter: brightness(1.25); box-shadow: 0 0 10px 3px rgba(255, 226, 122, .8), inset 2px 2px 0 rgba(255, 255, 255, .5); } }
+.adv-stop.is-today::before {
+  content: ""; position: absolute; inset: -40%; z-index: -1; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 226, 122, .6), rgba(255, 126, 182, .3) 45%, transparent 70%);
+  animation: adv-glow 1.2s steps(3) infinite;
+}
+.adv-hearts i {
+  position: absolute; bottom: 60%; left: 50%; font-style: normal; font-size: 13px; color: var(--pink);
+  text-shadow: 1px 1px 0 var(--ink); opacity: 0;
+  animation: adv-heart 2.4s steps(8) infinite;
+}
+.adv-hearts i:nth-child(2) { left: 15%; animation-delay: .8s; color: #fff; }
+.adv-hearts i:nth-child(3) { left: 80%; animation-delay: 1.6s; color: var(--blue-light); }
+
+/* atrasada: borde dorado y se menea un poquito */
+.adv-stop.is-late .adv-door-leaf { outline: 2px solid var(--warn); animation: adv-wiggle 2.2s steps(2) infinite; transform-origin: 50% 50%; }
+
+/* abierta: la puerta queda entreabierta y se ve la sorpresa adentro */
+.adv-stop.is-opened .adv-door-leaf { transform: rotateY(-72deg); }
+.adv-door-tag {
+  position: absolute; left: -3px; top: -9px; z-index: 2; padding: 2px 3px 1px;
+  font-family: var(--font-pixel); font-size: clamp(6px, 1.8vw, 8px); line-height: 1;
+  background: var(--cream); color: var(--ink); border: 2px solid var(--ink);
+}
+
+/* abriendo: la puerta gira, destello y chispitas */
+.adv-stop.is-unwrapping .adv-door-leaf { transform: rotateY(-100deg); animation: none; }
+.adv-stop.is-unwrapping .adv-door-in { animation: adv-flash .6s steps(3); }
+@keyframes adv-flash { 50% { filter: brightness(1.6) drop-shadow(0 0 8px #fff3c4); } }
+.adv-shards { position: absolute; left: 50%; top: 45%; width: 0; height: 0; pointer-events: none; }
+.adv-shards i { position: absolute; width: 4px; height: 4px; background: #ffe27a; border: 1px solid var(--ink); opacity: 0; }
+.adv-shards i:nth-child(even) { background: var(--pink); }
+.adv-stop.is-unwrapping .adv-shards i { animation: adv-shard .6s steps(6) .2s forwards; }
+@keyframes adv-shard {
+  0% { opacity: 1; transform: rotate(calc(var(--k) * 45deg)) translateY(0); }
+  100% { opacity: 0; transform: rotate(calc(var(--k) * 45deg)) translateY(-30px) rotate(90deg); }
+}
+.adv-stop.is-shaking .adv-door-leaf { animation: adv-shake .35s steps(4); }
+
+.adv-ending {
+  position: relative; z-index: 3; width: fit-content; max-width: 100%; margin: 0 auto 14px; padding: 6px 10px;
+  text-align: center; font-family: var(--font-pixel); font-size: 8px; line-height: 1.6;
+  color: var(--pink-pale); background: rgba(20, 33, 61, .82); border: 3px solid var(--ink);
+}
+
+/* suelo nevado */
+/* fondo del espacio: planetas y una navecita que cruza */
+.adv-scene { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.adv-scene .adv-layer { position: absolute; inset: 0; }
+.adv-sprite { position: absolute; display: block; filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, .3)); }
+.adv-p-ring { left: 4%; top: 30%; width: clamp(70px, 16%, 120px); }
+.adv-p-blue { right: -6%; top: 58%; width: clamp(110px, 26%, 200px); }
+.adv-ship { left: 0; top: 40%; width: clamp(44px, 8%, 70px); animation: adv-fly 16s linear infinite; }
+@keyframes adv-fly { from { transform: translate(-80px, 60px); } to { transform: translate(calc(100vw + 80px), -120px); } }
+.adv-scene-svg { display: block; width: 100%; height: 100%; }
+.adv-layer { will-change: transform; }
+.adv-halo { animation: adv-flicker 2.2s steps(3) infinite; }
+@keyframes adv-flicker { 33% { opacity: .75; } 66% { opacity: .95; } }
+
+/* --- tarjeta de la sorpresa --- */
+.adv-card {
+  position: relative; overflow: hidden; text-align: center; padding: 24px 16px 18px;
+  background: linear-gradient(180deg, #fff 0%, var(--pink-pale) 100%); color: var(--ink);
+  border: 6px solid var(--pink-dark); box-shadow: var(--px) var(--px) 0 0 rgba(0, 0, 0, .45);
+  outline: 4px dashed var(--blue); outline-offset: -14px;
+}
+.adv-card::before, .adv-card::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 8px;
+  background: repeating-linear-gradient(90deg, var(--danger) 0 12px, #fff 12px 24px, var(--ok) 24px 36px, #fff 36px 48px);
+}
+.adv-card::before { top: 0; }
+.adv-card::after { bottom: 0; }
+.adv-card .coupon-kicker { color: var(--pink-dark); }
+.adv-card.is-popping { animation: adv-pop .45s steps(5); }
+.adv-card-emoji { font-size: 64px; line-height: 1.1; margin: 4px 0 8px; }
+.adv-card.is-popping .adv-card-emoji { animation: adv-emoji .8s steps(6); }
+.adv-card h3 { font-size: 13px; color: var(--navy); margin: 0 8px 10px; }
+.adv-card-text { font-size: 23px; color: var(--coffee-dark); margin: 0 10px 12px; }
+.adv-card-prize {
+  display: inline-block; margin: 0 8px 10px; padding: 8px 10px;
+  font-family: var(--font-pixel); font-size: 9px; line-height: 1.6;
+  background: var(--warn); border: 3px solid var(--ink);
+}
+.adv-confetti { position: absolute; inset: 0; pointer-events: none; }
+.adv-confetti i {
+  --a: calc(var(--i) * 20deg);
+  position: absolute; top: 34%; left: 50%; font-style: normal; font-size: 16px; line-height: 1;
+  color: hsl(calc(330 + var(--i) * 11), 85%, 62%);
+  animation: adv-burst 1s steps(10) forwards;
+}
+.adv-confetti i:nth-child(3n + 2) { color: var(--blue); }
+.adv-confetti i:nth-child(3n) { color: var(--saber); }
+
+@keyframes adv-burst {
+  0% { transform: rotate(var(--a)) translateY(0); opacity: 1; }
+  100% { transform: rotate(var(--a)) translateY(-160px) rotate(180deg); opacity: 0; }
+}
+@keyframes adv-blink { 50% { opacity: .3; } }
+@keyframes adv-peek { 50% { transform: translate(-50%, -62%); } }
+@keyframes adv-hop { 50% { transform: translateY(-6px); } }
+@keyframes adv-glow { 50% { transform: scale(1.15); opacity: .7; } }
+@keyframes adv-heart { 0% { transform: translate(-50%, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(-50%, -54px); opacity: 0; } }
+@keyframes adv-wiggle { 0%, 80% { transform: none; } 90% { transform: rotate(-8deg); } 100% { transform: rotate(8deg); } }
+@keyframes adv-float { 50% { translate: 0 -5px; } }
+@keyframes adv-shoot { 0%, 70% { left: -60px; opacity: 0; } 72% { opacity: 1; } 85% { left: 110%; opacity: 0; } 100% { left: 110%; opacity: 0; } }
+@keyframes adv-lights { 50% { filter: hue-rotate(160deg); } }
+@keyframes adv-shake { 25% { transform: translateX(-4px) rotate(-4deg); } 75% { transform: translateX(4px) rotate(4deg); } }
+@keyframes adv-pop { 0% { transform: scale(.4) rotate(-6deg); } 70% { transform: scale(1.06); } 100% { transform: none; } }
+@keyframes adv-emoji { 0% { transform: scale(0); } 60% { transform: scale(1.3) rotate(10deg); } 100% { transform: none; } }
+
+@media (min-width: 640px) {
+  .adv-world { padding: 20px 24px 0; }
+  .adv-count { font-size: 13px; }
+  .adv-ending { font-size: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adv-stop { opacity: 1; transform: none; }
+}
+
