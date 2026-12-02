@@ -95,3 +95,19 @@
 #view-adviento .adv-door-lock::before { border-color: #363d62; }
 #view-adviento .adv-open-next:not(:disabled) { color: #fff1a8; background: #a61e36; border-color: #ffdc72; box-shadow: inset 3px 3px #d7515d, inset -3px -3px #6b1428, 4px 4px #0008; }
 #view-adviento .adv-open-next:not(:disabled):hover { background: #bf2942; }
+
+/* En computadora, una tarjeta más compacta sin escalar los controles del móvil. */
+@media (min-width: 900px) {
+  #view-adviento .adv-world { max-width: 520px; padding-top: 18px; }
+  #view-adviento .adv-tower { max-width: 400px; }
+  #view-adviento .adv-title { font-size: 21px; }
+  #view-adviento .adv-subtitle { font-size: 25px; margin-bottom: 8px; }
+  #view-adviento .adv-crawl { font-size: 9px; margin-bottom: 12px; }
+  #view-adviento .adv-count { font-size: 9px; }
+  #view-adviento .adv-saber { max-width: 330px; margin-top: 12px; }
+  #view-adviento .adv-progress { font-size: 19px; }
+  #view-adviento .adv-door-leaf b { font-size: 12px; }
+  #view-adviento .adv-door-in { font-size: 21px; }
+  #view-adviento .adv-door-tag { font-size: 7px; }
+  #view-adviento .adv-open-next { font-size: 10px; padding: 12px 18px; }
+}
