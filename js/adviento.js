@@ -100,6 +100,13 @@ export async function initAdviento({ toast, audio, openCoupon, onSeason }) {
   const [content] = await Promise.all([loadContent(), syncClock()]);
   const { year, byDay } = content;
 
+  // Estrellas fugaces decorativas: no interceptan las puertas ni requieren temporizadores.
+  const meteors = document.createElement('div');
+  meteors.className = 'adv-meteors';
+  meteors.setAttribute('aria-hidden', 'true');
+  meteors.innerHTML = Array.from({ length: 7 }, (_, i) => `<i style="--x:${12 + i * 14}%;--delay:${i * 1.7}s;--duration:${8 + i % 3}s"></i>`).join('');
+  root.closest('.adv-world').appendChild(meteors);
+
   // Fondo del espacio + parallax al deslizar
   const sceneEl = $('#adviento-scene');
   if (sceneEl) sceneEl.innerHTML = '';
@@ -191,6 +198,19 @@ export async function initAdviento({ toast, audio, openCoupon, onSeason }) {
     $('#adv-modal-emoji').textContent = info.emoji || '🎁';
     $('#adv-modal-title').textContent = info.titulo || `Día ${day}`;
     $('#adv-modal-text').textContent = info.mensaje || 'Hoy no hay nota, pero igual te quiero.';
+    const song = $('#adv-modal-song');
+    let songUrl = null;
+    try {
+      const url = new URL(info.cancion?.url);
+      if (url.protocol === 'https:' && url.hostname === 'open.spotify.com') songUrl = url.href;
+    } catch { /* Este día no incluye una canción. */ }
+    song.hidden = !songUrl;
+    song.removeAttribute('href');
+    if (songUrl) {
+      song.href = songUrl;
+      $('#adv-song-title').textContent = info.cancion.titulo || 'Tu canción';
+      $('#adv-song-artist').textContent = info.cancion.artista || '';
+    }
     const prize = $('#adv-modal-prize');
     const p = info.premio;
     couponCode = result?.coupon?.code || null;

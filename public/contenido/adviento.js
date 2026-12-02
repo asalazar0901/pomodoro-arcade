@@ -17,6 +17,7 @@
      emoji    -> el dibujito que sale al abrir la puerta
      titulo   -> título corto
      mensaje  -> tu notita para ese día
+     cancion  -> (opcional) { titulo, artista, url } para una tarjeta de canción.
      premio   -> (opcional) qué gana al abrir la puerta. Tres opciones:
                    { tipo: 'tickets', cantidad: 2 }
                    { tipo: 'cupon', emoji: '🍪', titulo: 'Vale por…', nota: 'Letra pequeña' }
@@ -34,8 +35,9 @@ export const ADVIENTO = {
   anio: 2026,
 
   dias: [
-    { dia: 1, emoji: '🎄', titulo: '¡Empieza diciembre!',
-      mensaje: 'Primera puertita. Este mes te voy a dejar una sorpresa cada día, así que no se te olvide pasar por aquí.',
+    { dia: 1, emoji: '🎵', titulo: 'Para ti, Mati',
+      mensaje: 'Hola guapo, te amo muchísimo. Te explico la dinámica, cada día vas a tener una puertita de estas por abrir, van a tener diferentes cosas como notitas, canciones, fotos o a veces sorpresas físicas como detallitos pequeños. Espero que lo disfrutes, te amo mucho mi vida y gracias por estar acá, me haces extremadamente feliz mati.',
+      cancion: { titulo: 'Beautiful Things', artista: 'Benson Boone', url: 'https://open.spotify.com/intl-es/track/6tNQ70jh4OwmPGpYy6R2o9?si=9be9321e2f244a64' },
       premio: { tipo: 'tickets', cantidad: 2 } },
 
     { dia: 2, emoji: '☕', titulo: 'Cafecito virtual',
