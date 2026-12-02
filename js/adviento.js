@@ -3,7 +3,7 @@
    El contenido (notas y premios de cada día) está en
    public/contenido/adviento.js y se edita desde GitHub.
 
-   - Cada puerta (nivel del mapa) se abre solo a partir de su fecha.
+   - Cada regalito se abre solo a partir de su fecha.
    - La fecha se toma del servidor (cabecera Date de Vercel), así que
      adelantar la hora del celular no abre puertas antes de tiempo.
      Sin internet se usa la hora del dispositivo.
@@ -82,34 +82,15 @@ function inSeason(year) {
 }
 
 /* =====================================================================
-   Mapa de niveles: un camino nevado que baja en curvas con 24 regalitos.
-   Al deslizar hacia abajo, el camino se va "dibujando" y los regalos y
-   adornos (Navidad, love y Star Wars) aparecen con animación.
+   Cuadrícula de 24 regalitos. Al deslizar, los regalos van apareciendo
+   con animación (uno tras otro).
    ===================================================================== */
-// Posición horizontal (%) de cada regalo: dibuja las curvas del camino.
-const PATH_X = [50, 72, 80, 64, 38, 22, 26, 48, 72, 80, 64, 40, 22, 24, 46, 70, 80, 68, 44, 24, 24, 42, 62, 50];
-// Adornos que salen al lado del camino (uno por nivel, en el lado libre)
-const DECOR = ['🎄', '💖', '⭐', '⛄', '💌', '🚀', '🍬', '💕', '🌟', '🎅', '🪐', '💗', '🔔', '🐸', '🧸', '💫', '🦌', '💞', '🍪', '🌠', '🎀', '💘', '❄️', '🏠'];
-const DECOR_TITLES = { '🐸': 'Grogu', '🚀': 'Halcón Milenario (más o menos)', '🪐': 'Una galaxia muy, muy lejana' };
 const PAPER = ['blue', 'pink', 'brown'];
 
 function premioLabel(p) {
   if (p?.tipo === 'tickets') return `+${Number(p.cantidad) || 0} 🎟️`;
   if (p?.tipo === 'cupon') return 'Cupón 🎫';
   return '';
-}
-
-/** Camino suave (curvas) que pasa por el centro de cada regalo. Coordenadas: x 0-100, y 0-DAYS*100. */
-function roadPath() {
-  const pts = PATH_X.map((x, i) => [x, i * 100 + 50]);
-  let d = `M ${pts[0][0]} 0 L ${pts[0][0]} ${pts[0][1]}`;
-  for (let i = 1; i < pts.length; i++) {
-    const [x0, y0] = pts[i - 1];
-    const [x1, y1] = pts[i];
-    d += ` C ${x0} ${y0 + 50}, ${x1} ${y1 - 50}, ${x1} ${y1}`;
-  }
-  const last = pts[pts.length - 1];
-  return `${d} L ${last[0]} ${DAYS * 100}`;
 }
 
 export async function initAdviento({ toast, audio, openCoupon, onSeason }) {
@@ -126,37 +107,16 @@ export async function initAdviento({ toast, audio, openCoupon, onSeason }) {
     const opened = states.filter((st) => st === 'opened').length;
     const pending = states.filter((st) => st === 'today' || st === 'late').length;
     const left = daysToChristmas(year);
-    const d = now();
-    // El ingeniero se para junto al nivel de hoy (o en el 1 si aún no es diciembre)
-    const standIdx = d.getFullYear() === year && d.getMonth() === 11 ? Math.min(d.getDate(), DAYS) - 1 : 0;
     const seen = new Set([...root.querySelectorAll('.is-in')].map((el) => el.dataset.key));
 
     $('#adviento-count').textContent = left > 0 ? `Faltan ${left} día${left === 1 ? '' : 's'} para Navidad` : left === 0 ? '¡Feliz Navidad!' : 'Navidad ya pasó… ¡pero los regalos siguen aquí!';
     $('#adviento-progress').textContent = `${opened}/${DAYS} regalitos abiertos${pending ? ` · ${pending} esperándote` : ''}`;
     $('#adviento-bar').style.width = `${(opened / DAYS) * 100}%`;
 
-    const road = roadPath();
-    root.style.setProperty('--days', DAYS);
     root.innerHTML = `
-      <svg class="adv-road" viewBox="0 0 100 ${DAYS * 100}" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <mask id="adv-road-mask" maskUnits="userSpaceOnUse" x="-10" y="-10" width="120" height="${DAYS * 100 + 20}">
-            <path class="adv-road-reveal" d="${road}" pathLength="1" />
-          </mask>
-        </defs>
-        <path class="adv-road-ghost" d="${road}" />
-        <g mask="url(#adv-road-mask)">
-          <path class="adv-road-edge" d="${road}" />
-          <path class="adv-road-fill" d="${road}" />
-          <path class="adv-road-dash" d="${road}" />
-        </g>
-      </svg>
       ${states.map((state, i) => {
         const day = i + 1;
         const info = byDay.get(day) || {};
-        const x = PATH_X[i];
-        const decor = DECOR[i % DECOR.length];
-        const decorX = x >= 50 ? Math.max(8, x - 44) : Math.min(92, x + 44);
         const label = {
           locked: `Día ${day}, bloqueado hasta el ${day} de diciembre`,
           today: `Día ${day}, ¡se abre hoy!`,
@@ -166,12 +126,9 @@ export async function initAdviento({ toast, audio, openCoupon, onSeason }) {
         }[state];
         const inside = state === 'opened' ? escapeHtml(info.emoji || '⭐') : '';
         const key = `l${day}`;
-        const dkey = `d${day}`;
         return `
-          <span class="adv-decor${seen.has(dkey) ? ' is-in' : ''}${decorX < x ? ' from-left' : ' from-right'}" data-key="${dkey}"
-                style="--x:${decorX}%;--y:${i * 100 + 50};--n:${i}" aria-hidden="true" title="${escapeHtml(DECOR_TITLES[decor] || '')}">${decor}</span>
           <button type="button" class="adv-stop is-${state}${day === DAYS ? ' is-final' : ''}${seen.has(key) ? ' is-in' : ''}" data-day="${day}" data-key="${key}"
-                  style="--x:${x}%;--y:${i * 100 + 50}" aria-label="${escapeHtml(label)}">
+                  style="--n:${i}" aria-label="${escapeHtml(label)}">
             <span class="adv-gift paper-${PAPER[i % PAPER.length]}">
               <span class="adv-lid"></span>
               <span class="adv-box">${inside ? `<span class="adv-inside">${inside}</span>` : ''}</span>
@@ -181,10 +138,8 @@ export async function initAdviento({ toast, audio, openCoupon, onSeason }) {
             ${state === 'opened' ? '<span class="adv-star" aria-hidden="true">★</span>' : ''}
             ${state === 'today' ? '<span class="adv-tag" aria-hidden="true">¡HOY!</span><span class="adv-hearts" aria-hidden="true"><i>♥</i><i>♥</i><i>♥</i></span>' : ''}
             ${state === 'late' ? '<span class="adv-tag is-late" aria-hidden="true">¡ÁBREME!</span>' : ''}
-            ${i === standIdx ? `<span class="adv-hero${x >= 50 ? ' on-left' : ''}" aria-hidden="true"></span>` : ''}
           </button>`;
-      }).join('')}
-      <p class="adv-ending" style="--y:${DAYS * 100}">Que la Fuerza (y mi amor) te acompañe ✨</p>`;
+      }).join('')}`;
 
     // Puntito en la pestaña cuando hay algo por abrir
     $('#adviento-dot').hidden = pending === 0;
@@ -194,32 +149,15 @@ export async function initAdviento({ toast, audio, openCoupon, onSeason }) {
 
   /* ---------- animaciones al deslizar ---------- */
   function watchScroll() {
-    const items = root.querySelectorAll('.adv-stop, .adv-decor');
+    const items = root.querySelectorAll('.adv-stop');
     if (!('IntersectionObserver' in window)) { items.forEach((el) => el.classList.add('is-in')); return; }
     observer?.disconnect();
     observer = new IntersectionObserver((entries) => {
       entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); observer.unobserve(e.target); } });
     }, { rootMargin: '0px 0px -12% 0px', threshold: 0.2 });
     items.forEach((el) => { if (!el.classList.contains('is-in')) observer.observe(el); });
-    updateRoad();
   }
-  // El camino se dibuja según cuánto has bajado
-  let roadMax = 0;
-  function updateRoad() {
-    const reveal = root.querySelector('.adv-road-reveal');
-    if (!reveal) return;
-    const box = root.getBoundingClientRect();
-    const progress = Math.min(1, Math.max(0, (window.innerHeight * 0.85 - box.top) / box.height));
-    roadMax = Math.max(roadMax, progress);
-    reveal.style.strokeDashoffset = String(1 - roadMax);
-  }
-  let ticking = false;
-  window.addEventListener('scroll', () => {
-    if (ticking || root.closest('.view:not(.is-active)')) return;
-    ticking = true;
-    requestAnimationFrame(() => { ticking = false; updateRoad(); });
-  }, { passive: true });
-  document.querySelector('[data-view="adviento"]')?.addEventListener('click', () => requestAnimationFrame(() => { roadMax = 0; root.innerHTML = ''; render(); }));
+  document.querySelector('[data-view="adviento"]')?.addEventListener('click', () => requestAnimationFrame(() => { root.innerHTML = ''; render(); }));
 
   /* ---------- modal de la puerta ---------- */
   const modal = $('#adviento-modal');
